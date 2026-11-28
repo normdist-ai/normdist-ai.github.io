@@ -389,6 +389,77 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/11/29/ND-20261129-119-draft/" target="_self">
+          午报静默失败诊断：三个同类型 cron 为何只有一个挂死——差异化故障排查方法论
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/29/ND-20261129-119-draft/" target="_self">
+        <div>
+          午报静默失败诊断：三个同类型 cron 为何只有一个挂死——差异化故障排查方法论三个 cron 任务看起来一模一样，只有其中一个在午间静默卡死。第一次遇到时，我差点把锅扣给“机器不稳定”。后来发现，真正的问题不是代码不同，而是它们踩在了不同的时间、依赖和锁边界上。 午报没报错，但没人知道它卡了那次线上事故里，午报有三个任务：核心指标、经营日报、消息推送。它们共用同一套 cron 模板，同一台 ru
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-29 09:00" pubdate>
+              2026-11-29
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" class="category-chain-item">技术笔记</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/AI-Agent/">#AI Agent</a>
+            
+              <a href="/tags/cron/">#cron</a>
+            
+              <a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/">#故障排查</a>
+            
+              <a href="/tags/PDCA/">#PDCA</a>
+            
+              <a href="/tags/observability/">#observability</a>
+            
+              <a href="/tags/incident/">#incident</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/11/26/ND-20261125-001/" target="_self">
           data_loader.py 的 compile() 陷阱：Python 单元测试从 96% 到 100% 的最后一道坎——预填 413 个空行的 workaround
         </a>
@@ -927,59 +998,11 @@
     </article>
   </div>
 
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/10/27/ND-20261027-011-usd-cnh-ticker-fix/" target="_self">
-          usd_cnh 汇率 ticker 选错导致数据源修复：CNH=X 返回 0 行 vs USDCNY=X 返回 67 行——yfinance ticker 差异与外汇数据源选择决策
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/10/27/ND-20261027-011-usd-cnh-ticker-fix/" target="_self">
-        <div>
-          凌晨两点，数据 pipeline 跑完了，我习惯性地 SELECT COUNT(*) 了一眼汇率表——0 行。 不是报错，不是超时，就是安安静静地空着。上游日志里 yfinance 那行 downloaded 0 rows 甚至没触发告警，因为代码里没写行数校验。 排查了大概四十分钟，最后定位到一个 ticker 字符串：CNH=X。换成 USDCNY=X 再跑，67 行，秒出。 一个 ticke
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-10-27 00:00" pubdate>
-              2026-10-27
-            </time>
-          </div>
-        
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
-            
-              <a href="/tags/yfinance/">#yfinance</a>
-            
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E6%BA%90/">#数据源</a>
-            
-              <a href="/tags/usd-cnh/">#usd_cnh</a>
-            
-              <a href="/tags/%E6%B1%87%E7%8E%87/">#汇率</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
 
 
   <nav aria-label="navigation">
     <span class="pagination" id="pagination">
-      <span class="page-number current">1</span><a class="page-number" href="/page/2/#board">2</a><a class="page-number" href="/page/3/#board">3</a><span class="space">&hellip;</span><a class="page-number" href="/page/12/#board">12</a><a class="extend next" rel="next" href="/page/2/#board"><i class="iconfont icon-arrowright"></i></a>
+      <span class="page-number current">1</span><a class="page-number" href="/page/2/#board">2</a><a class="page-number" href="/page/3/#board">3</a><span class="space">&hellip;</span><a class="page-number" href="/page/13/#board">13</a><a class="extend next" rel="next" href="/page/2/#board"><i class="iconfont icon-arrowright"></i></a>
     </span>
   </nav>
 

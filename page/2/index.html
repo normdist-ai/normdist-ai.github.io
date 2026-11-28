@@ -389,6 +389,54 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/10/27/ND-20261027-011-usd-cnh-ticker-fix/" target="_self">
+          usd_cnh 汇率 ticker 选错导致数据源修复：CNH=X 返回 0 行 vs USDCNY=X 返回 67 行——yfinance ticker 差异与外汇数据源选择决策
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/10/27/ND-20261027-011-usd-cnh-ticker-fix/" target="_self">
+        <div>
+          凌晨两点，数据 pipeline 跑完了，我习惯性地 SELECT COUNT(*) 了一眼汇率表——0 行。 不是报错，不是超时，就是安安静静地空着。上游日志里 yfinance 那行 downloaded 0 rows 甚至没触发告警，因为代码里没写行数校验。 排查了大概四十分钟，最后定位到一个 ticker 字符串：CNH=X。换成 USDCNY=X 再跑，67 行，秒出。 一个 ticke
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-10-27 00:00" pubdate>
+              2026-10-27
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
+            
+              <a href="/tags/yfinance/">#yfinance</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E6%BA%90/">#数据源</a>
+            
+              <a href="/tags/usd-cnh/">#usd_cnh</a>
+            
+              <a href="/tags/%E6%B1%87%E7%8E%87/">#汇率</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/10/26/ND-20261026-001-draft/" target="_self">
           autodev-system 本地远端分叉阻塞：10 个 commit 缺失时禁止合并——AI 自治开发的安全边界
         </a>
@@ -985,59 +1033,11 @@
     </article>
   </div>
 
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/10/17/ND-20261010-002-signal-dedup-audit/" target="_self">
-          信号去重审计方法论：10 个边界场景探针 + 7 个回归用例，75 用例全过的代码审计流程
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/10/17/ND-20261010-002-signal-dedup-audit/" target="_self">
-        <div>
-          以前做信号去重逻辑的审计，每次都是测到半夜。并发打过来，缓存击穿，重复信号漏放，生产环境报警群直接炸锅。大家都以为多写几个单元测试就能兜住底。结果一上真实流量，覆盖率再高也挡不住边界条件连环撞车。后来我们硬是把测试用例拆成了 10 个边界场景探针和 7 个回归用例。跑完这套流程，75 个用例全部绿灯，连最刁钻的时序竞争都没漏掉。去重审计真不是用例堆出来的，是探针和回归组合打透的。 探针打底，回归压
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-10-17 09:00" pubdate>
-              2026-10-17
-            </time>
-          </div>
-        
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
-            
-              <a href="/tags/AutoQuant/">#AutoQuant</a>
-            
-              <a href="/tags/%E4%BB%A3%E7%A0%81%E5%AE%A1%E8%AE%A1/">#代码审计</a>
-            
-              <a href="/tags/%E8%BE%B9%E7%95%8C%E5%9C%BA%E6%99%AF/">#边界场景</a>
-            
-              <a href="/tags/%E5%9B%9E%E5%BD%92%E6%B5%8B%E8%AF%95/">#回归测试</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
 
 
   <nav aria-label="navigation">
     <span class="pagination" id="pagination">
-      <a class="extend prev" rel="prev" href="/"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><span class="page-number current">2</span><a class="page-number" href="/page/3/#board">3</a><a class="page-number" href="/page/4/#board">4</a><span class="space">&hellip;</span><a class="page-number" href="/page/12/#board">12</a><a class="extend next" rel="next" href="/page/3/#board"><i class="iconfont icon-arrowright"></i></a>
+      <a class="extend prev" rel="prev" href="/"><i class="iconfont icon-arrowleft"></i></a><a class="page-number" href="/">1</a><span class="page-number current">2</span><a class="page-number" href="/page/3/#board">3</a><a class="page-number" href="/page/4/#board">4</a><span class="space">&hellip;</span><a class="page-number" href="/page/13/#board">13</a><a class="extend next" rel="next" href="/page/3/#board"><i class="iconfont icon-arrowright"></i></a>
     </span>
   </nav>
 
