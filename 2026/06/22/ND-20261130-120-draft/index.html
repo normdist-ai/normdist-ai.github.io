@@ -1,0 +1,960 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="task-pool 帕金森定律：AI 看不见的待办上周我让 AI 帮我整理待办，三天后 task-pool 从 27 条涨到 184 条。 它没有漏掉任何一件事。它只是把每个模糊问题拆成更小的问题，把每个小问题包装成新的任务。 我一开始以为问题出在 AI 不够聪明。后来发现，问题出在 task-pool 太容易被填满。 帕金森定律在这里换了个样子：只要任务池还有空位，待办就会自己膨胀。AI 不是制">
+<meta property="og:type" content="article">
+<meta property="og:title" content="task-pool 帕金森定律：AI 看不见的待办">
+<meta property="og:url" content="https://blog.normdist.com/2026/06/22/ND-20261130-120-draft/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="task-pool 帕金森定律：AI 看不见的待办上周我让 AI 帮我整理待办，三天后 task-pool 从 27 条涨到 184 条。 它没有漏掉任何一件事。它只是把每个模糊问题拆成更小的问题，把每个小问题包装成新的任务。 我一开始以为问题出在 AI 不够聪明。后来发现，问题出在 task-pool 太容易被填满。 帕金森定律在这里换了个样子：只要任务池还有空位，待办就会自己膨胀。AI 不是制">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-06-21T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-29T19:49:11.661Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="task-pool">
+<meta property="article:tag" content="待办">
+<meta property="article:tag" content="效率">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>task-pool 帕金森定律：AI 看不见的待办 - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">task-pool 帕金森定律：AI 看不见的待办</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-06-22 00:00" pubdate>
+          2026年6月22日 凌晨
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          2.2k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          19 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">task-pool 帕金森定律：AI 看不见的待办</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年11月30日 凌晨
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <h1 id="task-pool-帕金森定律：AI-看不见的待办"><a href="#task-pool-帕金森定律：AI-看不见的待办" class="headerlink" title="task-pool 帕金森定律：AI 看不见的待办"></a>task-pool 帕金森定律：AI 看不见的待办</h1><p>上周我让 AI 帮我整理待办，三天后 task-pool 从 27 条涨到 184 条。</p>
+<p>它没有漏掉任何一件事。它只是把每个模糊问题拆成更小的问题，把每个小问题包装成新的任务。</p>
+<p>我一开始以为问题出在 AI 不够聪明。后来发现，问题出在 task-pool 太容易被填满。</p>
+<p>帕金森定律在这里换了个样子：只要任务池还有空位，待办就会自己膨胀。AI 不是制造待办的机器，它只是让待办变得更轻、更合理、更看不见。</p>
+<h2 id="我把-task-pool-清空那天，任务反而多了-184-条"><a href="#我把-task-pool-清空那天，任务反而多了-184-条" class="headerlink" title="我把 task-pool 清空那天，任务反而多了 184 条"></a>我把 task-pool 清空那天，任务反而多了 184 条</h2><p>那天我想解决一个老问题：聊天记录、issue、会议笔记里散落的待办太多。</p>
+<p>我让 AI 从三类入口抽取任务：未关闭的 issue、最近两周会议里的 action item、Slack 里没回复的提醒。它整理得很勤快，输出也漂亮。</p>
+<p>比如“优化登录流程”被拆成：检查 token 过期策略、补登录失败日志、增加设备指纹、写回滚说明、跑灰度实验、准备用户提示文案。</p>
+<p>每一条都合理。每一条都没有 owner。每一条都没有 deadline。</p>
+<p>三天后，task-pool 看起来更完整，但打开看板时，我连从哪条开始都不知道。</p>
+<h2 id="任务池不是清单，是压力容器"><a href="#任务池不是清单，是压力容器" class="headerlink" title="任务池不是清单，是压力容器"></a>任务池不是清单，是压力容器</h2><p>清单假设每条任务最终都会被完成。task-pool 不是这样。它更像压力容器，容量有限，但任务会不断往里挤。</p>
+<p>一个健康 task-pool 至少有三个约束：数量上限、完成定义、过期规则。</p>
+<p>没有数量上限，AI 会把“合理”当成“必要”。没有完成定义，任务会永远停在“进行中”。没有过期规则，低价值待办会长期占位。</p>
+<p>AI 擅长看到文本里的任务，不擅长看到系统里的容量。它知道“加监控测试”听起来正确，却不会主动问：这周还能塞下几条？</p>
+<h2 id="AI-没偷懒，它只是看不见还没开始的工作"><a href="#AI-没偷懒，它只是看不见还没开始的工作" class="headerlink" title="AI 没偷懒，它只是看不见还没开始的工作"></a>AI 没偷懒，它只是看不见还没开始的工作</h2><p>AI 能看到已经写下来的内容。它看不到还没开始的工作背后的成本。</p>
+<p>一个待办背后可能有依赖、历史包袱、会议共识、情绪阻力。这些东西不写在列表里，却真实影响完成概率。</p>
+<p>比如“统一错误码”看起来是一行任务。它背后可能牵涉三个服务、两个旧客户端、一次跨团队评审。</p>
+<p>AI 会把它拆成很多小任务。小任务更容易执行，也更容易被忽略。因为它只看见小任务，不看见小任务加总后的重量。</p>
+<p>这就是 AI 看不见的待办。不是不存在，而是被拆散到没有痛感。</p>
+<h2 id="自动扩写：一句话变成十个坑"><a href="#自动扩写：一句话变成十个坑" class="headerlink" title="自动扩写：一句话变成十个坑"></a>自动扩写：一句话变成十个坑</h2><p>AI 很擅长扩写。给它一个模糊目标，它会把目标变成流程。</p>
+<p>“修个 bug”会变成：复现、定位、修复、单测、回归、监控、文档、灰度、复盘。</p>
+<p>每一步都专业。每一步都正确。每一步都不一定今天必须做。</p>
+<p>帕金森定律的 AI 版本是：只要 prompt 里还有空间，AI 就会把空间填满。</p>
+<p>我后来学会问一个很窄的问题：这个任务今天能完成什么？如果答案超过三行，说明它已经不是一个待办，而是一条小型生产线。</p>
+<h2 id="跑通之后：先给-task-pool-画容量线"><a href="#跑通之后：先给-task-pool-画容量线" class="headerlink" title="跑通之后：先给 task-pool 画容量线"></a>跑通之后：先给 task-pool 画容量线</h2><p>后来我换了个流程。AI 仍然参与，但它不再负责整理所有任务。它负责帮我把任务变短。</p>
+<p>我给 task-pool 设容量。活跃任务最多 20 条，今天可执行任务最多 5 条。</p>
+<p>我给每条任务补完成定义。完成定义必须包含可验证结果，例如提交 PR 并通过 CI，不能是优化体验。</p>
+<p>我让 AI 找重复项和可删除项。它必须回答：这条任务删掉后，一周内会不会造成明显损失？</p>
+<p>超过容量的任务只能合并、降级或关闭。不能因为看起来有用就继续保留。</p>
+<p>这个流程跑通之后，task-pool 的数量下降了，完成速度上升。</p>
+<h2 id="容量线不是-KPI，是刹车片"><a href="#容量线不是-KPI，是刹车片" class="headerlink" title="容量线不是 KPI，是刹车片"></a>容量线不是 KPI，是刹车片</h2><p>容量线不是用来证明效率。它是用来阻止 task-pool 无限扩张。</p>
+<p>没有容量线，AI 会把“全面”当成目标。有了容量线，AI 才开始做取舍。</p>
+<p>取舍不是少做工作，而是让工作有边界。边界越清楚，任务越容易完成。</p>
+<h2 id="踩坑记录：AI-不敢删，也不敢合并"><a href="#踩坑记录：AI-不敢删，也不敢合并" class="headerlink" title="踩坑记录：AI 不敢删，也不敢合并"></a>踩坑记录：AI 不敢删，也不敢合并</h2><p>第一次用 AI 做清理时，它几乎不敢删除任何任务。</p>
+<p>我让它找出“可以关闭的任务”。它回复：这些任务可能仍然有价值，建议保留。它把风险写得很全面，却把决策推回给我。</p>
+<p>后来我改了提示词。它不能保留所有合理任务。它必须站在“这周只能做 10 件事”的前提下判断。</p>
+<p>第二次它开始合并。新的坑又出现了。它把五个小任务合并成一个大任务，标题叫“支付模块稳定性提升”。</p>
+<p>这个标题正确，但不可执行。它又变回帕金森定律喜欢的形状：足够大，足够模糊，足够可以永远存在。</p>
+<p>真正有效的合并不是把任务变长，而是把任务变成今天能验收的动作。</p>
+<h2 id="真正有效的动作：把待办变短，而不是变多"><a href="#真正有效的动作：把待办变短，而不是变多" class="headerlink" title="真正有效的动作：把待办变短，而不是变多"></a>真正有效的动作：把待办变短，而不是变多</h2><p>task-pool 失控的根因不是任务太多，而是任务太重又太虚。</p>
+<p>一条好待办应该短到可以今天开始，也应该重到完成后能减少一点压力。</p>
+<p>比如把“完善支付模块”改成“今天给支付失败增加错误码，并加一条监控”。</p>
+<p>比如把“重构用户中心”改成“今天把用户中心里的旧权限判断抽成一个函数，并补两个测试”。</p>
+<p>比如把“提升文档质量”改成“今天更新 API 文档里关于分页参数的错误说明”。</p>
+<p>这些任务没有宏大标题。它们也不会看起来像战略。它们能完成，所以能消失。</p>
+<h2 id="下次让-AI-整理待办前，先问它能不能删"><a href="#下次让-AI-整理待办前，先问它能不能删" class="headerlink" title="下次让 AI 整理待办前，先问它能不能删"></a>下次让 AI 整理待办前，先问它能不能删</h2><p>我现在让 AI 整理 task-pool 之前，会先给它一个硬约束：只能保留 10 条任务。</p>
+<p>它必须先删，再拆。必须先合并，再补充。必须先给每条任务写“不做的代价”，再写“完成后的结果”。</p>
+<p>AI 最擅长的不是把待办变多。它真正该做的是帮我把待办变短、变可见、变可删除。</p>
+<p>如果它整理完以后，task-pool 变大了，那它大概率没有看见容量。</p>
+<p>如果它整理完以后，某些任务消失了，那它才真的看见了工作。</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/AI/" class="print-no-link">#AI</a>
+      
+        <a href="/tags/task-pool/" class="print-no-link">#task-pool</a>
+      
+        <a href="/tags/%E6%95%88%E7%8E%87/" class="print-no-link">#效率</a>
+      
+        <a href="/tags/%E5%BE%85%E5%8A%9E/" class="print-no-link">#待办</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>task-pool 帕金森定律：AI 看不见的待办</div>
+      <div>https://blog.normdist.com/2026/06/22/ND-20261130-120-draft/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年6月22日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/07/19/ND-20260719-002-blog-assistant-self-evolution/" title="博客助手自我进化：技能解耦与三层回退链设计">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">博客助手自我进化：技能解耦与三层回退链设计</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/05/20/ND-20260520-003-hermes-gateway-multi-instance/" title="Hermes Agent Gateway 多实例配置实践">
+                        <span class="hidden-mobile">Hermes Agent Gateway 多实例配置实践</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
