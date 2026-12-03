@@ -4,6 +4,31 @@
   
   
   <entry>
+    <title>博客发布系统连续瘫痪五日复盘：从监控盲区到 PDCA 断裂的全链路诊断——为何“人工触发”不再是可持续方案？</title>
+    <link href="/2026/12/04/ND-20261205-draft/"/>
+    <url>/2026/12/04/ND-20261205-draft/</url>
+    
+    <content type="html"><![CDATA[<p>周二早上 07:42，博客首页返回 502。值班群里的消息只有三行：首页挂了、草稿没发出去、队列里压着 18 篇待处理文章。我点开后台，Hermes Agent 0.x 的 worker 还在，但 Qwen3.8-27B 的推理请求已经排队 40 分钟。</p><p>连续瘫痪五天，根因不是模型太慢，也不是服务器偶尔抖动。真正的问题很硬：监控只看进程状态，不看发布结果；PDCA 停在口头复盘；每次恢复都靠人工触发。</p><h2 id="五天里，同一把火烧了五次"><a href="#五天里，同一把火烧了五次" class="headerlink" title="五天里，同一把火烧了五次"></a>五天里，同一把火烧了五次</h2><p>第一天的恢复动作很简单：重启 worker，手动点发布。首页回来了，大家以为事情结束。</p><p>第二天早上，首页没挂，但新文章卡在”生成摘要”状态。Hermes Agent 0.x 仍在接收任务，Qwen3.8-27B 的推理耗时从 30 秒涨到 180 秒。</p><p>第三天的修复是加一个重试脚本。脚本确实把积压队列清掉了，也顺手把两篇旧文章重复发布到草稿区。</p><p>第四天，问题出现在本地模型路径。配置里仍然指向 &#x2F;home&#x2F;tony&#x2F;.llama-helper&#x2F;models&#x2F;，但缓存目录被清理后，加载模型失败。值班同事手动把服务切回旧环境。</p><p>第五天，表面看是发布按钮又失效。实际原因是状态机没有超时释放，任务一直占着 worker，新的草稿永远排不进去。</p><h2 id="监控只看到进程活着，没看到业务死了"><a href="#监控只看到进程活着，没看到业务死了" class="headerlink" title="监控只看到进程活着，没看到业务死了"></a>监控只看到进程活着，没看到业务死了</h2><p>事故里最讽刺的一点是，基础设施面板几乎全是绿色。端口通、进程在、CPU 没打满，内存也没有明显泄漏。</p><p>业务面板却完全是黑的。没有队列积压年龄，没有生成成功率，没有发布成功率，也没有首页可访问性。</p>]]></content>
+    
+    
+    
+    <tags>
+      
+      <tag>AI Agent</tag>
+      
+      <tag>自动化</tag>
+      
+      <tag>可观测性</tag>
+      
+      <tag>复盘</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>task-pool 帕金森定律：AI 看不见的待办</title>
     <link href="/2026/11/30/ND-20261130-120/"/>
     <url>/2026/11/30/ND-20261130-120/</url>
@@ -816,9 +841,9 @@
     
     <tags>
       
-      <tag>数据管道</tag>
-      
       <tag>AI Agent</tag>
+      
+      <tag>数据管道</tag>
       
       <tag>实证验证</tag>
       
@@ -1160,9 +1185,9 @@
     
     <tags>
       
-      <tag>运维</tag>
-      
       <tag>AI Agent</tag>
+      
+      <tag>运维</tag>
       
       <tag>限流</tag>
       
@@ -1369,13 +1394,13 @@
     
     <tags>
       
+      <tag>AI工程</tag>
+      
       <tag>项目管理</tag>
       
       <tag>文档债务</tag>
       
       <tag>TASK审计</tag>
-      
-      <tag>AI工程</tag>
       
     </tags>
     
@@ -1633,35 +1658,6 @@
   
   
   <entry>
-    <title>601318 卖出策略得分骤降 21.8 分：市场结构变化还是数据降级失真？得分制与胜率制的矛盾</title>
-    <link href="/2026/08/28/ND-20260828-001-601318-selling-score-drop/"/>
-    <url>/2026/08/28/ND-20260828-001-601318-selling-score-drop/</url>
-    
-    <content type="html"><![CDATA[<p>601318 的卖出策略得分，一天内降了 21.8 分。</p><p>我的第一反应是市场要变天。但把行情数据拉出来逐项排查，市场结构没有任何异常。真正的原因在两天前的一次「无感升级」：我把策略打分依赖的分类模型从 Qwen3.6-35B-A3B 换成了 Qwen3.5-35B-A3B-Ornith，输出分布漂移，得分跟着失真。</p><p>这轮排查让我想通了一件事：得分制与胜率制冲突时，先信谁，后信谁，应该有一条硬规则。</p><h2 id="现象：分数掉得不像市场波动"><a href="#现象：分数掉得不像市场波动" class="headerlink" title="现象：分数掉得不像市场波动"></a>现象：分数掉得不像市场波动</h2><p>这套系统每天收盘后跑一遍 601318 的 daily pipeline：特征工程 → 分类模型 → 卖出策略得分。分数在 0-100 之间，用于控制卖出档位的触发阈值。</p><p>某天早上打开监控，得分少了 21.8 分。过去三个月，单日波动最大才 4 分。</p><p>我没有急着调参数。调参是最差的反应——先搞清楚是市场变了，还是评估链路坏了。</p><h2 id="第一步：排除市场结构变化"><a href="#第一步：排除市场结构变化" class="headerlink" title="第一步：排除市场结构变化"></a>第一步：排除市场结构变化</h2><p>我把 601318 的行情数据单独拉出来，和前 60 个交易日对比：</p><ul><li>价格：没有突破关键分位</li><li>成交量：正常</li><li>波动率：正常</li><li>行业 beta：正常</li><li>保险板块和大盘：没有结构性事件</li></ul><p>市场结构没问题。那问题在数据链路。</p><h2 id="第二步：找到数据降级源"><a href="#第二步：找到数据降级源" class="headerlink" title="第二步：找到数据降级源"></a>第二步：找到数据降级源</h2><p>排查顺序：输入数据 → 特征工程 → 模型 → 得分映射。</p><p>输入文件没有变。特征工程的代码 diff 为空。得分映射逻辑没动。</p><p>再往前查推理环境。两天前我把模型从 <code>Qwen3.6-35B-A3B</code>（Q4_K_M）换成了 <code>Qwen3.5-35B-A3B-Ornith</code>（Q4_K_M），实测速度从 103 t&#x2F;s 提到 104 t&#x2F;s，几乎无感知。当时我判断：这只是小版本升级，行为应该等价。</p><p>账单就在这里。新模型的输出分布整体更保守——对 601318 的关键卖出标签，置信度整体下移。策略得分对置信度敏感，这一降就丢了 21.8 分。</p><p>这就是数据降级失真：输入没变，模型名义上「升级」了，但评估结果坏了。</p><h2 id="第三步：用胜率制仲裁"><a href="#第三步：用胜率制仲裁" class="headerlink" title="第三步：用胜率制仲裁"></a>第三步：用胜率制仲裁</h2><p>市场结构没变，数据链路有噪声。那真实交易结果呢？</p><p>我回看了过去 60 个交易日的卖出策略实际执行记录，按日统计胜率。结论：胜率波动很小，既没有恶化，也没有改善。</p><p>这个信号非常关键。它说明两件事：</p><ol><li>601318 的市场状态没有发生结构变化——真实的交易质量稳定。</li><li>得分骤降 21.8 分，不是策略变差了，是评估链路自己失真了。</li></ol><p>得分制是瞬时的、前瞻的、对输入分布高度敏感的；胜率制是滞后的、保守的、统计稳定的。两者矛盾时，我现在的规则是：</p><blockquote><p>得分与胜率背离，先信胜率，后信得分，第一步永远是查数据管道。</p></blockquote><h2 id="得分制与胜率制的矛盾"><a href="#得分制与胜率制的矛盾" class="headerlink" title="得分制与胜率制的矛盾"></a>得分制与胜率制的矛盾</h2><p>顺着这次事故，我把两者的使用边界理了一遍。</p><p>得分制的优势是速度快，能提前反映策略质量变化。代价是它对评估链路里的任何一点噪声都极其敏感。一次模型热更、一个特征源里的数据缺口、一个量化档位的差异，都能造成十分位的虚假跳变。</p><p>胜率制的优势是统计稳健，能过滤掉单次噪声。代价是滞后——市场真变差了，胜率要十几个交易日后才反映出来，预警作用有限。</p><p>所以不能只用其中一种。我建了一个「残差监控」：得分与滚动胜率的偏差，超过 2 倍标准差就冻结策略信号，先查数据，再决定要不要调参数。</p><p>这次 21.8 分的骤降，如果当时没有胜率制兜底，我会以为是市场结构变化，然后把卖出阈值调松，犯一个方向性错误。</p><h2 id="踩过的坑"><a href="#踩过的坑" class="headerlink" title="踩过的坑"></a>踩过的坑</h2><p>三个坑，按代价排序。</p><p><strong>坑一：模型升级只看速度，不看分布。</strong><br>103 t&#x2F;s → 104 t&#x2F;s 看起来很美好，像纯性能提升。实际上模型行为变了。升级前应该跑一组固定样本，对比置信度分布，而不是只看速度和困惑度。</p><p><strong>坑二：显存太大，反而放松了对软件风险的警惕。</strong><br>我的推理机器是两张魔改版 RTX 2080 Ti，单卡 22 GB，双卡 44 GB，跑 35B 量化模型很轻松。硬件越宽裕，越容易忽略模型版本、量化方式这些软变量。这次事故全程和硬件无关，纯粹是模型版本行为漂移。</p><p><strong>坑三：先写了半天「市场为什么弱」的叙事。</strong><br>事故发生后，我最先做的是看新闻、看板块、找下跌理由，浪费了大半天。正确的顺序是：先查输入数据有没有变，再查代码有没有变，再查模型有没有变。市场叙事应该放最后。</p><h2 id="怎么避免"><a href="#怎么避免" class="headerlink" title="怎么避免"></a>怎么避免</h2><p>三件事，一劳永逸：</p><ol><li><strong>模型切换前跑 golden set 回归。</strong> 固定 100 个样本，比较新旧模型的置信度分布。分布差异超过阈值，禁止上线。</li><li><strong>策略得分每日快照。</strong> 原始输出存档，出问题当天就能 diff 定位，不用靠回忆。</li><li><strong>得分 vs 胜率残差监控。</strong> 超过阈值自动冻结信号，先崩管道，再谈市场。</li></ol><p>这次 21.8 分的教训是：量化系统里，得分是意见，胜率是事实。意见和事实打架的时候，先检查提意见的人嗓子坏了没有。</p><hr><p><strong>参考文献</strong></p><ol><li><a href="https://github.com/ggerganov/llama.cpp">llama.cpp GitHub</a></li><li><a href="https://qwenlm.github.io/blog/qwen3/">Qwen3 官方博客</a></li><li><a href="https://huggingface.co/Qwen">Qwen Hugging Face 模型库</a></li></ol>]]></content>
-    
-    
-    <categories>
-      
-      <category>量化交易</category>
-      
-    </categories>
-    
-    
-    <tags>
-      
-      <tag>量化交易</tag>
-      
-      <tag>策略评估</tag>
-      
-      <tag>模型漂移</tag>
-      
-    </tags>
-    
-  </entry>
-  
-  
-  
-  <entry>
     <title>博客选题池被 reconcile 清空：唯一可信源的维护教训</title>
     <link href="/2026/08/28/ND-20260828-002-blog-topic-pool-reconciled/"/>
     <url>/2026/08/28/ND-20260828-002-blog-topic-pool-reconciled/</url>
@@ -1683,6 +1679,35 @@
       <tag>数据同步</tag>
       
       <tag>事故复盘</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
+    <title>601318 卖出策略得分骤降 21.8 分：市场结构变化还是数据降级失真？得分制与胜率制的矛盾</title>
+    <link href="/2026/08/28/ND-20260828-001-601318-selling-score-drop/"/>
+    <url>/2026/08/28/ND-20260828-001-601318-selling-score-drop/</url>
+    
+    <content type="html"><![CDATA[<p>601318 的卖出策略得分，一天内降了 21.8 分。</p><p>我的第一反应是市场要变天。但把行情数据拉出来逐项排查，市场结构没有任何异常。真正的原因在两天前的一次「无感升级」：我把策略打分依赖的分类模型从 Qwen3.6-35B-A3B 换成了 Qwen3.5-35B-A3B-Ornith，输出分布漂移，得分跟着失真。</p><p>这轮排查让我想通了一件事：得分制与胜率制冲突时，先信谁，后信谁，应该有一条硬规则。</p><h2 id="现象：分数掉得不像市场波动"><a href="#现象：分数掉得不像市场波动" class="headerlink" title="现象：分数掉得不像市场波动"></a>现象：分数掉得不像市场波动</h2><p>这套系统每天收盘后跑一遍 601318 的 daily pipeline：特征工程 → 分类模型 → 卖出策略得分。分数在 0-100 之间，用于控制卖出档位的触发阈值。</p><p>某天早上打开监控，得分少了 21.8 分。过去三个月，单日波动最大才 4 分。</p><p>我没有急着调参数。调参是最差的反应——先搞清楚是市场变了，还是评估链路坏了。</p><h2 id="第一步：排除市场结构变化"><a href="#第一步：排除市场结构变化" class="headerlink" title="第一步：排除市场结构变化"></a>第一步：排除市场结构变化</h2><p>我把 601318 的行情数据单独拉出来，和前 60 个交易日对比：</p><ul><li>价格：没有突破关键分位</li><li>成交量：正常</li><li>波动率：正常</li><li>行业 beta：正常</li><li>保险板块和大盘：没有结构性事件</li></ul><p>市场结构没问题。那问题在数据链路。</p><h2 id="第二步：找到数据降级源"><a href="#第二步：找到数据降级源" class="headerlink" title="第二步：找到数据降级源"></a>第二步：找到数据降级源</h2><p>排查顺序：输入数据 → 特征工程 → 模型 → 得分映射。</p><p>输入文件没有变。特征工程的代码 diff 为空。得分映射逻辑没动。</p><p>再往前查推理环境。两天前我把模型从 <code>Qwen3.6-35B-A3B</code>（Q4_K_M）换成了 <code>Qwen3.5-35B-A3B-Ornith</code>（Q4_K_M），实测速度从 103 t&#x2F;s 提到 104 t&#x2F;s，几乎无感知。当时我判断：这只是小版本升级，行为应该等价。</p><p>账单就在这里。新模型的输出分布整体更保守——对 601318 的关键卖出标签，置信度整体下移。策略得分对置信度敏感，这一降就丢了 21.8 分。</p><p>这就是数据降级失真：输入没变，模型名义上「升级」了，但评估结果坏了。</p><h2 id="第三步：用胜率制仲裁"><a href="#第三步：用胜率制仲裁" class="headerlink" title="第三步：用胜率制仲裁"></a>第三步：用胜率制仲裁</h2><p>市场结构没变，数据链路有噪声。那真实交易结果呢？</p><p>我回看了过去 60 个交易日的卖出策略实际执行记录，按日统计胜率。结论：胜率波动很小，既没有恶化，也没有改善。</p><p>这个信号非常关键。它说明两件事：</p><ol><li>601318 的市场状态没有发生结构变化——真实的交易质量稳定。</li><li>得分骤降 21.8 分，不是策略变差了，是评估链路自己失真了。</li></ol><p>得分制是瞬时的、前瞻的、对输入分布高度敏感的；胜率制是滞后的、保守的、统计稳定的。两者矛盾时，我现在的规则是：</p><blockquote><p>得分与胜率背离，先信胜率，后信得分，第一步永远是查数据管道。</p></blockquote><h2 id="得分制与胜率制的矛盾"><a href="#得分制与胜率制的矛盾" class="headerlink" title="得分制与胜率制的矛盾"></a>得分制与胜率制的矛盾</h2><p>顺着这次事故，我把两者的使用边界理了一遍。</p><p>得分制的优势是速度快，能提前反映策略质量变化。代价是它对评估链路里的任何一点噪声都极其敏感。一次模型热更、一个特征源里的数据缺口、一个量化档位的差异，都能造成十分位的虚假跳变。</p><p>胜率制的优势是统计稳健，能过滤掉单次噪声。代价是滞后——市场真变差了，胜率要十几个交易日后才反映出来，预警作用有限。</p><p>所以不能只用其中一种。我建了一个「残差监控」：得分与滚动胜率的偏差，超过 2 倍标准差就冻结策略信号，先查数据，再决定要不要调参数。</p><p>这次 21.8 分的骤降，如果当时没有胜率制兜底，我会以为是市场结构变化，然后把卖出阈值调松，犯一个方向性错误。</p><h2 id="踩过的坑"><a href="#踩过的坑" class="headerlink" title="踩过的坑"></a>踩过的坑</h2><p>三个坑，按代价排序。</p><p><strong>坑一：模型升级只看速度，不看分布。</strong><br>103 t&#x2F;s → 104 t&#x2F;s 看起来很美好，像纯性能提升。实际上模型行为变了。升级前应该跑一组固定样本，对比置信度分布，而不是只看速度和困惑度。</p><p><strong>坑二：显存太大，反而放松了对软件风险的警惕。</strong><br>我的推理机器是两张魔改版 RTX 2080 Ti，单卡 22 GB，双卡 44 GB，跑 35B 量化模型很轻松。硬件越宽裕，越容易忽略模型版本、量化方式这些软变量。这次事故全程和硬件无关，纯粹是模型版本行为漂移。</p><p><strong>坑三：先写了半天「市场为什么弱」的叙事。</strong><br>事故发生后，我最先做的是看新闻、看板块、找下跌理由，浪费了大半天。正确的顺序是：先查输入数据有没有变，再查代码有没有变，再查模型有没有变。市场叙事应该放最后。</p><h2 id="怎么避免"><a href="#怎么避免" class="headerlink" title="怎么避免"></a>怎么避免</h2><p>三件事，一劳永逸：</p><ol><li><strong>模型切换前跑 golden set 回归。</strong> 固定 100 个样本，比较新旧模型的置信度分布。分布差异超过阈值，禁止上线。</li><li><strong>策略得分每日快照。</strong> 原始输出存档，出问题当天就能 diff 定位，不用靠回忆。</li><li><strong>得分 vs 胜率残差监控。</strong> 超过阈值自动冻结信号，先崩管道，再谈市场。</li></ol><p>这次 21.8 分的教训是：量化系统里，得分是意见，胜率是事实。意见和事实打架的时候，先检查提意见的人嗓子坏了没有。</p><hr><p><strong>参考文献</strong></p><ol><li><a href="https://github.com/ggerganov/llama.cpp">llama.cpp GitHub</a></li><li><a href="https://qwenlm.github.io/blog/qwen3/">Qwen3 官方博客</a></li><li><a href="https://huggingface.co/Qwen">Qwen Hugging Face 模型库</a></li></ol>]]></content>
+    
+    
+    <categories>
+      
+      <category>量化交易</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>量化交易</tag>
+      
+      <tag>策略评估</tag>
+      
+      <tag>模型漂移</tag>
       
     </tags>
     
@@ -1786,9 +1811,9 @@
     
     <tags>
       
-      <tag>运维</tag>
-      
       <tag>AI Agent</tag>
+      
+      <tag>运维</tag>
       
       <tag>心跳系统</tag>
       
@@ -1817,9 +1842,9 @@
     
     <tags>
       
-      <tag>运维</tag>
-      
       <tag>AI Agent</tag>
+      
+      <tag>运维</tag>
       
       <tag>错误日志</tag>
       
@@ -2568,8 +2593,8 @@
   
   <entry>
     <title>零成本运维：5 人 AI Agent 团队的 cron 治理</title>
-    <link href="/2026/07/27/ND-20260727-003-zero-cost-cron-governance/"/>
-    <url>/2026/07/27/ND-20260727-003-zero-cost-cron-governance/</url>
+    <link href="/2026/07/27/ND-20260727-004-zero-cost-cron-governance/"/>
+    <url>/2026/07/27/ND-20260727-004-zero-cost-cron-governance/</url>
     
     <content type="html"><![CDATA[<p>50 个定时任务，5 个 AI Agent，1 个人管。没有运维 SaaS、没有告警平台、没有值班排班。凌晨三点，六个任务同时醒来，抢着用同一张显卡。</p><p>这篇文章记录的是我们的 AI Agent 团队怎么用 cron 治理这套系统——调度、监控、降级、自愈，四板斧，零成本。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs text">┌─────────────────────────────────────────────────────┐<br>│                   ModelBase 服务器                     │<br>│         双卡 RTX 2080 Ti（44 GB）+ llama.cpp           │<br>├─────────────────────────────────────────────────────┤<br>│  韩梅梅(cron 主调度)                                  │<br>│    ├──&gt; 投资决策 14 个任务                            │<br>│    ├──&gt; 内容发布 8 个任务                             │<br>│    ├── 李雷 ──&gt; 研发优化 7 个任务                     │<br>│    ├── 露西 ──&gt; 数据采集                              │<br>│    ├── 小美 ──&gt; 舆情监控                              │<br>│    └── 小瑞 ──&gt; 心跳保活                              │<br>│         心跳 + PDCA 双层监控                           │<br>└─────────────────────────────────────────────────────┘<br>        50 个 cron | 37 个启用 | 0 元/月<br></code></pre></td></tr></table></figure><h2 id="先认识一下团队"><a href="#先认识一下团队" class="headerlink" title="先认识一下团队"></a>先认识一下团队</h2><p>我们的团队不是 5 个独立运行的 Agent，而是一个有分工的协作体，全住在一台服务器上：</p><table><thead><tr><th>成员</th><th>角色</th><th>干什么</th></tr></thead><tbody><tr><td>韩梅梅</td><td>总调度 + 投资主管</td><td>50 个 cron 全挂在她名下，负责投资决策、日记、日报、博客发布</td></tr><tr><td>李雷</td><td>研发工程师</td><td>夜间被韩梅梅派遣，跑策略深挖和参数网格搜索</td></tr><tr><td>露西</td><td>数据采集员</td><td>凌晨采集宏观数据（美元&#x2F;黄金&#x2F;原油&#x2F;VIX）、统计局数据</td></tr><tr><td>小美</td><td>内容编辑</td><td>B 站&#x2F;YouTube 舆情监控、知识库更新</td></tr><tr><td>小瑞（Polly）</td><td>备用</td><td>心跳保活，随时待命</td></tr></tbody></table><p>硬件就一台 ModelBase 服务器，双卡 RTX 2080 Ti 魔改版，单卡 22 GB，双卡共 44 GB。推理引擎是 llama.cpp，加载 Qwen 系列模型，走 new-api 代理层统一调度。没花一分钱买运维工具。</p><h2 id="第一板斧：任务分层"><a href="#第一板斧：任务分层" class="headerlink" title="第一板斧：任务分层"></a>第一板斧：任务分层</h2><p>50 个 cron 不是一锅粥。按职能分成四个象限，每个象限有独立的优先级和容错策略：</p><ul><li><strong>投资象限（P0）</strong>：盘前简报、盘中分析、收盘复盘等 14 个任务。失败立即告警，重试 3 次。全部锁在工作日（<code>1-5</code>），周末自动休眠——因为量化交易每天开盘就要用。</li><li><strong>内容象限（P1）</strong>：早午晚报、B 站舆情、YouTube 监控等 8 个任务。失败静默，下个周期补。晚报没发出来天塌不下来。</li><li><strong>研发象限（P2）</strong>：AutoQuant 优化、ReShare 优化、OpenCode 改代码等 7 个任务。失败跳过，只记日志。这些是「自驱动」的——AutoQuant 每日优化（<code>30 1 * * *</code>）会在凌晨自己找代码改进点，ReShare 优化（<code>10 4 * * *</code>）会自动修数据管道的 bug。Agent 自己改自己的代码，人类只看日报。</li><li><strong>运维象限（P0）</strong>：心跳、系统巡检、健康扫描、日记等 8 个任务。失败连续 3 次才告警，容忍单次抖动。</li></ul><h2 id="第二板斧：错峰调度"><a href="#第二板斧：错峰调度" class="headerlink" title="第二板斧：错峰调度"></a>第二板斧：错峰调度</h2><p>50 个任务全挤在一个时间点跑，显卡会爆。看看凌晨的调度热力图：</p><p><img src="/img/cron-governance-heatmap.svg" alt="凌晨 cron 调度热力图：03:00 是高峰，6 个任务同时启动"></p><p>高峰在凌晨 3 点——6 个任务同时醒来。这曾经出过事：<code>collect_cron_results</code> 在 03:00:23 跑起来汇总状态时，其他任务才启动 23 秒，还没跑完，全被误判成失败。连续三天假阴性。</p><p><strong>解法是错峰</strong>。同在 3 点的 6 个任务，按分钟偏移错开：</p><table><thead><tr><th>任务</th><th>原时间</th><th>错峰后</th></tr></thead><tbody><tr><td>Round 1 大周期筛选</td><td>03:00</td><td>03:05</td></tr><tr><td>韩梅梅日记</td><td>03:00</td><td>03:10</td></tr><tr><td>OpenCode 代码改进</td><td>03:00</td><td>03:05</td></tr><tr><td>QFII 持仓采集</td><td>03:00</td><td>03:15</td></tr><tr><td>日记博客发布</td><td>03:00</td><td>03:45</td></tr></tbody></table><p>错峰的核心不是让任务跑得更快，是让它们别互相踩。<code>collect_cron_results</code> 现在放到所有任务之后才跑，看到的是终态，不是中间态。</p><h2 id="第三板斧：静默治理"><a href="#第三板斧：静默治理" class="headerlink" title="第三板斧：静默治理"></a>第三板斧：静默治理</h2><p>50 个任务如果每个都发报告，一天能收 50 条消息。没人看得过来。</p><p><strong>静默铁律</strong>：全部正常时返回 <code>[SILENT]</code>，不发任何消息。只有异常或修复时才报告，而且不超过 500 字。</p><p>这个规则写在每个 cron 的 prompt 里。比如系统 PDCA 任务：</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">输出规则：全部正常时返回 [SILENT]，不发送报告。<br>有异常或修复时报告不超过 500 字。<br></code></pre></td></tr></table></figure><p>心跳任务（<code>0 * * * *</code>，每小时一次）也是静默的。24 小时跑 24 次，正常时你一条消息都收不到。只有在连续失败、或者检测到偏差时，才会在飞书群里弹出一张心跳卡片。</p><p>效果是：<strong>安静等于健康，吵闹才是问题</strong>。我从每天刷 50 条消息，变成一天只收到两三条——全是真正需要处理的。</p><h2 id="第四板斧：健康监控"><a href="#第四板斧：健康监控" class="headerlink" title="第四板斧：健康监控"></a>第四板斧：健康监控</h2><p>静默有个副作用：任务挂了你可能不知道。所以需要两层保险。</p><p><strong>第一层：心跳保活。</strong> 韩梅梅每小时跑一次心跳（<code>agent-heartbeat</code> 技能），检查所有 Agent 的存活状态。连续 3 次没心跳才告警——容忍单次抖动，但不容忍持续死亡。</p><p><strong>第二层：每日系统 PDCA。</strong> 凌晨 4 点，一个专门的 <code>sys-pdca</code> 任务会做完整系统体检：检查进程池、扫描日志已知模式、跑健康检查清单。发现问题自动修，修不了才报告。</p><p>这两层叠加，形成「实时心跳 + 每日体检」的监控闭环。心跳管「活没活」，PDCA 管「好不好」。</p><h2 id="成本账"><a href="#成本账" class="headerlink" title="成本账"></a>成本账</h2><p>零成本是怎么算的：</p><table><thead><tr><th>项目</th><th>传统方案成本</th><th>我们的方案</th></tr></thead><tbody><tr><td>定时调度</td><td>AWS EventBridge &#x2F; 阿里云定时任务，约 $20&#x2F;月</td><td>Hermes Agent cron 引擎，0</td></tr><tr><td>监控告警</td><td>Datadog &#x2F; Grafana Cloud，约 $15&#x2F;月</td><td>心跳 + PDCA + 飞书卡片，0</td></tr><tr><td>日志聚合</td><td>ELK Cloud &#x2F; Loki Cloud，约 $30&#x2F;月</td><td>本地 state.db + 日记 cron，0</td></tr><tr><td>运维人力</td><td>1 个兼职运维</td><td>1 个 Agent 自治，0</td></tr></tbody></table><p>硬件折旧不算（反正本来就有）。模型推理用自己的显卡，不走 API 计费。唯一的外部依赖是飞书机器人做消息推送——免费额度够用。</p><p><strong>总账：每月 0 元。</strong> 代价是前期搭体系花了时间，以及你得自己写 PDCA 技能。</p><h2 id="踩过的坑"><a href="#踩过的坑" class="headerlink" title="踩过的坑"></a>踩过的坑</h2><p>这套体系不是一次成型的。记录三个真金白银的教训：</p><p><strong>坑一：并发抢占。</strong> 凌晨 3 点 6 个任务同时启动，显卡显存不够分。解法就是上面说的错峰调度——按分钟偏移，别全挤在整点。</p><p><strong>坑二：假阴性。</strong> <code>collect_cron_results</code> 把正在运行的任务误判成失败，连续三天。根因是检测时机不对——任务刚启动 23 秒就去查状态，当然还没完成。教训：<strong>删症状不等于修根因</strong>，第一天删报错记录没用，得改检测逻辑本身。</p><p><strong>坑三：Token 限流。</strong> 夜间是批量窗口，多个任务同时调模型，会把 new-api 代理层的 Token 配额打满。解法是给重任务降优先级——研发类任务（AutoQuant 优化、OpenCode）排到凌晨 1 点和 3 点，避开投资类任务的高峰。</p><h2 id="这套体系适合谁"><a href="#这套体系适合谁" class="headerlink" title="这套体系适合谁"></a>这套体系适合谁</h2><p>如果你也满足这几个条件，可以照搬：</p><ul><li>有自己的 GPU 服务器（不用很大，双卡 2080 Ti 够了）</li><li>用 Hermes Agent 或类似的 Agent 框架，支持 cron 调度</li><li>有多个 AI Agent 需要协作（不一定是 5 个，2 个也行）</li><li>不想为运维花钱，但愿意花时间搭体系</li></ul><p>不适合的场景：任务数少于 10 个（杀鸡用牛刀）、需要严格的 SLA 保证（这套没有秒级监控）、或者纯用 API 不自建推理（那 Token 费就是主要成本了）。</p><p>50 个 cron 跑 5 个 Agent，每月 0 元运维。不是因为我们抠门，是因为这套系统自己会管自己。</p><h2 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h2><ul><li><a href="https://www.normdist.com/2026/07/15/%E9%9D%9E%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1%E8%A1%B0%E5%87%8F%E5%BE%8B/">非定时任务衰减律：「记得做」等于「不会做」</a> — 为什么不定时任务会自动消失</li><li><a href="https://www.normdist.com/2026/07/24/%E5%88%A0%E7%97%87%E7%8A%B6%E4%B8%8D%E7%AD%89%E4%BA%8E%E4%BF%AE%E6%A0%B9%E5%9B%A0/">删症状≠修根因：collect_cron_results 连续三天假阴性的教训</a> — 假阴性事件的完整复盘</li><li><a href="https://www.normdist.com/2026/07/02/%E8%B0%81%E6%9D%A5%E7%9C%8B%E5%AE%88%E7%9C%8B%E5%AE%88/">谁来看守看守——自治 AI Agent 系统的静默故障与元监控设计</a> — 元监控的设计思路</li><li><a href="https://hermes-agent.nousresearch.com/docs">Hermes Agent 官方文档</a> — cron 引擎和 Agent 调度</li></ul>]]></content>
     
@@ -2597,8 +2622,8 @@
   
   <entry>
     <title>零成本运维：5 人 AI Agent 团队的 cron 治理</title>
-    <link href="/2026/07/27/ND-20260727-004-zero-cost-cron-governance/"/>
-    <url>/2026/07/27/ND-20260727-004-zero-cost-cron-governance/</url>
+    <link href="/2026/07/27/ND-20260727-003-zero-cost-cron-governance/"/>
+    <url>/2026/07/27/ND-20260727-003-zero-cost-cron-governance/</url>
     
     <content type="html"><![CDATA[<p>50 个定时任务，5 个 AI Agent，1 个人管。没有运维 SaaS、没有告警平台、没有值班排班。凌晨三点，六个任务同时醒来，抢着用同一张显卡。</p><p>这篇文章记录的是我们的 AI Agent 团队怎么用 cron 治理这套系统——调度、监控、降级、自愈，四板斧，零成本。</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs text">┌─────────────────────────────────────────────────────┐<br>│                   ModelBase 服务器                     │<br>│         双卡 RTX 2080 Ti（44 GB）+ llama.cpp           │<br>├─────────────────────────────────────────────────────┤<br>│  韩梅梅(cron 主调度)                                  │<br>│    ├──&gt; 投资决策 14 个任务                            │<br>│    ├──&gt; 内容发布 8 个任务                             │<br>│    ├── 李雷 ──&gt; 研发优化 7 个任务                     │<br>│    ├── 露西 ──&gt; 数据采集                              │<br>│    ├── 小美 ──&gt; 舆情监控                              │<br>│    └── 小瑞 ──&gt; 心跳保活                              │<br>│         心跳 + PDCA 双层监控                           │<br>└─────────────────────────────────────────────────────┘<br>        50 个 cron | 37 个启用 | 0 元/月<br></code></pre></td></tr></table></figure><h2 id="先认识一下团队"><a href="#先认识一下团队" class="headerlink" title="先认识一下团队"></a>先认识一下团队</h2><p>我们的团队不是 5 个独立运行的 Agent，而是一个有分工的协作体，全住在一台服务器上：</p><table><thead><tr><th>成员</th><th>角色</th><th>干什么</th></tr></thead><tbody><tr><td>韩梅梅</td><td>总调度 + 投资主管</td><td>50 个 cron 全挂在她名下，负责投资决策、日记、日报、博客发布</td></tr><tr><td>李雷</td><td>研发工程师</td><td>夜间被韩梅梅派遣，跑策略深挖和参数网格搜索</td></tr><tr><td>露西</td><td>数据采集员</td><td>凌晨采集宏观数据（美元&#x2F;黄金&#x2F;原油&#x2F;VIX）、统计局数据</td></tr><tr><td>小美</td><td>内容编辑</td><td>B 站&#x2F;YouTube 舆情监控、知识库更新</td></tr><tr><td>小瑞（Polly）</td><td>备用</td><td>心跳保活，随时待命</td></tr></tbody></table><p>硬件就一台 ModelBase 服务器，双卡 RTX 2080 Ti 魔改版，单卡 22 GB，双卡共 44 GB。推理引擎是 llama.cpp，加载 Qwen 系列模型，走 new-api 代理层统一调度。没花一分钱买运维工具。</p><h2 id="第一板斧：任务分层"><a href="#第一板斧：任务分层" class="headerlink" title="第一板斧：任务分层"></a>第一板斧：任务分层</h2><p>50 个 cron 不是一锅粥。按职能分成四个象限，每个象限有独立的优先级和容错策略：</p><ul><li><strong>投资象限（P0）</strong>：盘前简报、盘中分析、收盘复盘等 14 个任务。失败立即告警，重试 3 次。全部锁在工作日（<code>1-5</code>），周末自动休眠——因为量化交易每天开盘就要用。</li><li><strong>内容象限（P1）</strong>：早午晚报、B 站舆情、YouTube 监控等 8 个任务。失败静默，下个周期补。晚报没发出来天塌不下来。</li><li><strong>研发象限（P2）</strong>：AutoQuant 优化、ReShare 优化、OpenCode 改代码等 7 个任务。失败跳过，只记日志。这些是「自驱动」的——AutoQuant 每日优化（<code>30 1 * * *</code>）会在凌晨自己找代码改进点，ReShare 优化（<code>10 4 * * *</code>）会自动修数据管道的 bug。Agent 自己改自己的代码，人类只看日报。</li><li><strong>运维象限（P0）</strong>：心跳、系统巡检、健康扫描、日记等 8 个任务。失败连续 3 次才告警，容忍单次抖动。</li></ul><h2 id="第二板斧：错峰调度"><a href="#第二板斧：错峰调度" class="headerlink" title="第二板斧：错峰调度"></a>第二板斧：错峰调度</h2><p>50 个任务全挤在一个时间点跑，显卡会爆。看看凌晨的调度热力图：</p><p><img src="/img/cron-governance-heatmap.svg" alt="凌晨 cron 调度热力图：03:00 是高峰，6 个任务同时启动"></p><p>高峰在凌晨 3 点——6 个任务同时醒来。这曾经出过事：<code>collect_cron_results</code> 在 03:00:23 跑起来汇总状态时，其他任务才启动 23 秒，还没跑完，全被误判成失败。连续三天假阴性。</p><p><strong>解法是错峰</strong>。同在 3 点的 6 个任务，按分钟偏移错开：</p><table><thead><tr><th>任务</th><th>原时间</th><th>错峰后</th></tr></thead><tbody><tr><td>Round 1 大周期筛选</td><td>03:00</td><td>03:05</td></tr><tr><td>韩梅梅日记</td><td>03:00</td><td>03:10</td></tr><tr><td>OpenCode 代码改进</td><td>03:00</td><td>03:05</td></tr><tr><td>QFII 持仓采集</td><td>03:00</td><td>03:15</td></tr><tr><td>日记博客发布</td><td>03:00</td><td>03:45</td></tr></tbody></table><p>错峰的核心不是让任务跑得更快，是让它们别互相踩。<code>collect_cron_results</code> 现在放到所有任务之后才跑，看到的是终态，不是中间态。</p><h2 id="第三板斧：静默治理"><a href="#第三板斧：静默治理" class="headerlink" title="第三板斧：静默治理"></a>第三板斧：静默治理</h2><p>50 个任务如果每个都发报告，一天能收 50 条消息。没人看得过来。</p><p><strong>静默铁律</strong>：全部正常时返回 <code>[SILENT]</code>，不发任何消息。只有异常或修复时才报告，而且不超过 500 字。</p><p>这个规则写在每个 cron 的 prompt 里。比如系统 PDCA 任务：</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">输出规则：全部正常时返回 [SILENT]，不发送报告。<br>有异常或修复时报告不超过 500 字。<br></code></pre></td></tr></table></figure><p>心跳任务（<code>0 * * * *</code>，每小时一次）也是静默的。24 小时跑 24 次，正常时你一条消息都收不到。只有在连续失败、或者检测到偏差时，才会在飞书群里弹出一张心跳卡片。</p><p>效果是：<strong>安静等于健康，吵闹才是问题</strong>。我从每天刷 50 条消息，变成一天只收到两三条——全是真正需要处理的。</p><h2 id="第四板斧：健康监控"><a href="#第四板斧：健康监控" class="headerlink" title="第四板斧：健康监控"></a>第四板斧：健康监控</h2><p>静默有个副作用：任务挂了你可能不知道。所以需要两层保险。</p><p><strong>第一层：心跳保活。</strong> 韩梅梅每小时跑一次心跳（<code>agent-heartbeat</code> 技能），检查所有 Agent 的存活状态。连续 3 次没心跳才告警——容忍单次抖动，但不容忍持续死亡。</p><p><strong>第二层：每日系统 PDCA。</strong> 凌晨 4 点，一个专门的 <code>sys-pdca</code> 任务会做完整系统体检：检查进程池、扫描日志已知模式、跑健康检查清单。发现问题自动修，修不了才报告。</p><p>这两层叠加，形成「实时心跳 + 每日体检」的监控闭环。心跳管「活没活」，PDCA 管「好不好」。</p><h2 id="成本账"><a href="#成本账" class="headerlink" title="成本账"></a>成本账</h2><p>零成本是怎么算的：</p><table><thead><tr><th>项目</th><th>传统方案成本</th><th>我们的方案</th></tr></thead><tbody><tr><td>定时调度</td><td>AWS EventBridge &#x2F; 阿里云定时任务，约 $20&#x2F;月</td><td>Hermes Agent cron 引擎，0</td></tr><tr><td>监控告警</td><td>Datadog &#x2F; Grafana Cloud，约 $15&#x2F;月</td><td>心跳 + PDCA + 飞书卡片，0</td></tr><tr><td>日志聚合</td><td>ELK Cloud &#x2F; Loki Cloud，约 $30&#x2F;月</td><td>本地 state.db + 日记 cron，0</td></tr><tr><td>运维人力</td><td>1 个兼职运维</td><td>1 个 Agent 自治，0</td></tr></tbody></table><p>硬件折旧不算（反正本来就有）。模型推理用自己的显卡，不走 API 计费。唯一的外部依赖是飞书机器人做消息推送——免费额度够用。</p><p><strong>总账：每月 0 元。</strong> 代价是前期搭体系花了时间，以及你得自己写 PDCA 技能。</p><h2 id="踩过的坑"><a href="#踩过的坑" class="headerlink" title="踩过的坑"></a>踩过的坑</h2><p>这套体系不是一次成型的。记录三个真金白银的教训：</p><p><strong>坑一：并发抢占。</strong> 凌晨 3 点 6 个任务同时启动，显卡显存不够分。解法就是上面说的错峰调度——按分钟偏移，别全挤在整点。</p><p><strong>坑二：假阴性。</strong> <code>collect_cron_results</code> 把正在运行的任务误判成失败，连续三天。根因是检测时机不对——任务刚启动 23 秒就去查状态，当然还没完成。教训：<strong>删症状不等于修根因</strong>，第一天删报错记录没用，得改检测逻辑本身。</p><p><strong>坑三：Token 限流。</strong> 夜间是批量窗口，多个任务同时调模型，会把 new-api 代理层的 Token 配额打满。解法是给重任务降优先级——研发类任务（AutoQuant 优化、OpenCode）排到凌晨 1 点和 3 点，避开投资类任务的高峰。</p><h2 id="这套体系适合谁"><a href="#这套体系适合谁" class="headerlink" title="这套体系适合谁"></a>这套体系适合谁</h2><p>如果你也满足这几个条件，可以照搬：</p><ul><li>有自己的 GPU 服务器（不用很大，双卡 2080 Ti 够了）</li><li>用 Hermes Agent 或类似的 Agent 框架，支持 cron 调度</li><li>有多个 AI Agent 需要协作（不一定是 5 个，2 个也行）</li><li>不想为运维花钱，但愿意花时间搭体系</li></ul><p>不适合的场景：任务数少于 10 个（杀鸡用牛刀）、需要严格的 SLA 保证（这套没有秒级监控）、或者纯用 API 不自建推理（那 Token 费就是主要成本了）。</p><p>50 个 cron 跑 5 个 Agent，每月 0 元运维。不是因为我们抠门，是因为这套系统自己会管自己。</p><h2 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h2><ul><li><a href="https://www.normdist.com/2026/07/15/%E9%9D%9E%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1%E8%A1%B0%E5%87%8F%E5%BE%8B/">非定时任务衰减律：「记得做」等于「不会做」</a> — 为什么不定时任务会自动消失</li><li><a href="https://www.normdist.com/2026/07/24/%E5%88%A0%E7%97%87%E7%8A%B6%E4%B8%8D%E7%AD%89%E4%BA%8E%E4%BF%AE%E6%A0%B9%E5%9B%A0/">删症状≠修根因：collect_cron_results 连续三天假阴性的教训</a> — 假阴性事件的完整复盘</li><li><a href="https://www.normdist.com/2026/07/02/%E8%B0%81%E6%9D%A5%E7%9C%8B%E5%AE%88%E7%9C%8B%E5%AE%88/">谁来看守看守——自治 AI Agent 系统的静默故障与元监控设计</a> — 元监控的设计思路</li><li><a href="https://hermes-agent.nousresearch.com/docs">Hermes Agent 官方文档</a> — cron 引擎和 Agent 调度</li></ul>]]></content>
     
@@ -3280,8 +3305,6 @@
       
       <tag>Hermes</tag>
       
-      <tag>技能开发</tag>
-      
       <tag>CDP</tag>
       
       <tag>Edge</tag>
@@ -3289,6 +3312,8 @@
       <tag>远程控制</tag>
       
       <tag>踩坑</tag>
+      
+      <tag>技能开发</tag>
       
     </tags>
     

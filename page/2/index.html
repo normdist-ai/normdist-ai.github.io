@@ -389,6 +389,48 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/11/06/ND-20261106-001-draft/" target="_self">
+          幽灵闭环递归：日记 cron 连续两天执行但文件未生成
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/06/ND-20261106-001-draft/" target="_self">
+        <div>
+          10 月 22 号早上打开 Obsidian，日记页面连续两天是空的。 不是那种”今天没写”的空，是 cron 日志里明明白白写着 20 号和 21 号各跑了一次、exit code 都是 0 的空。脚本跑了，没报错，没产出。像一个员工打卡上班了，坐了一天工位，什么活没干，下班时还跟你说了声”今天任务完成了”。 我管这种状态叫幽灵闭环——整条链路看起来是闭合的，每一步都返回了成功，但信息流在中间某
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-06 09:00" pubdate>
+              2026-11-06
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/AI-Agent/">#AI Agent</a>
+            
+              <a href="/tags/%E6%97%A5%E8%AE%B0%E7%B3%BB%E7%BB%9F%EF%BC%8C%E5%B9%BD%E7%81%B5%E9%97%AD%E7%8E%AF%EF%BC%8C%E5%AE%9E%E8%AF%81%E9%AA%8C%E8%AF%81%EF%BC%8CPDCA/">#日记系统，幽灵闭环，实证验证，PDCA</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/10/27/ND-20261027-020-draft/" target="_self">
           data_loader.py 的 compile() 陷阱：Python 单元测试从 96% 到 100% 的最后一道坎——预填 413 个空行的 workaround
         </a>
@@ -955,75 +997,6 @@
               <a href="/tags/Python/">#Python</a>
             
               <a href="/tags/%E5%81%9AT/">#做T</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/10/19/ND-20261019-001-draft/" target="_self">
-          修复生效的验证标准：代码落盘 ≠ 闭环——cron 结果判断修复后首日 14✅/0❌ 全天实证
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/10/19/ND-20261019-001-draft/" target="_self">
-        <div>
-          10-17 晚上翻日报，B 站舆情那条标着 ✅，点进去一看——最后一条消息里赫然躺着 [CRON_FAILURE]。同一天，午报那条标着 ❌，进程正常退出、业务跑完了，就因为最后一条消息里出现了”❌→✅”这几个字（是修复记录的一部分），关键词扫描命中了 ❌，直接判了死。 一个该死的没死，一个该活的没活。 这就是 collect_cron_results.py 里两层判断架构的优先级冲突：强成功覆盖
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-10-19 09:00" pubdate>
-              2026-10-19
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" class="category-chain-item">技术笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Agent/">#AI Agent</a>
-            
-              <a href="/tags/cron/">#cron</a>
-            
-              <a href="/tags/PDCA/">#PDCA</a>
-            
-              <a href="/tags/%E4%BF%AE%E5%A4%8D%E9%AA%8C%E8%AF%81/">#修复验证</a>
-            
-              <a href="/tags/%E5%AE%9E%E8%AF%81%E6%95%B0%E6%8D%AE/">#实证数据</a>
             
           </div>
         

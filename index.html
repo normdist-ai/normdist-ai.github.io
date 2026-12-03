@@ -389,6 +389,52 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/12/04/ND-20261205-draft/" target="_self">
+          博客发布系统连续瘫痪五日复盘：从监控盲区到 PDCA 断裂的全链路诊断——为何“人工触发”不再是可持续方案？
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/ND-20261205-draft/" target="_self">
+        <div>
+          周二早上 07:42，博客首页返回 502。值班群里的消息只有三行：首页挂了、草稿没发出去、队列里压着 18 篇待处理文章。我点开后台，Hermes Agent 0.x 的 worker 还在，但 Qwen3.8-27B 的推理请求已经排队 40 分钟。 连续瘫痪五天，根因不是模型太慢，也不是服务器偶尔抖动。真正的问题很硬：监控只看进程状态，不看发布结果；PDCA 停在口头复盘；每次恢复都靠人工触
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-04 00:00" pubdate>
+              2026-12-04
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/AI-Agent/">#AI Agent</a>
+            
+              <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/">#自动化</a>
+            
+              <a href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/">#可观测性</a>
+            
+              <a href="/tags/%E5%A4%8D%E7%9B%98/">#复盘</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/11/30/ND-20261130-120/" target="_self">
           task-pool 帕金森定律：AI 看不见的待办
         </a>
@@ -926,48 +972,6 @@
               <a href="/tags/%E5%9B%9E%E6%B5%8B%E8%B0%83%E5%BA%A6%E5%91%98/">#回测调度员</a>
             
               <a href="/tags/%E5%86%B3%E7%AD%96%E8%BE%B9%E7%95%8C/">#决策边界</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/06/ND-20261106-001-draft/" target="_self">
-          幽灵闭环递归：日记 cron 连续两天执行但文件未生成
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/06/ND-20261106-001-draft/" target="_self">
-        <div>
-          10 月 22 号早上打开 Obsidian，日记页面连续两天是空的。 不是那种”今天没写”的空，是 cron 日志里明明白白写着 20 号和 21 号各跑了一次、exit code 都是 0 的空。脚本跑了，没报错，没产出。像一个员工打卡上班了，坐了一天工位，什么活没干，下班时还跟你说了声”今天任务完成了”。 我管这种状态叫幽灵闭环——整条链路看起来是闭合的，每一步都返回了成功，但信息流在中间某
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-06 09:00" pubdate>
-              2026-11-06
-            </time>
-          </div>
-        
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Agent/">#AI Agent</a>
-            
-              <a href="/tags/%E6%97%A5%E8%AE%B0%E7%B3%BB%E7%BB%9F%EF%BC%8C%E5%B9%BD%E7%81%B5%E9%97%AD%E7%8E%AF%EF%BC%8C%E5%AE%9E%E8%AF%81%E9%AA%8C%E8%AF%81%EF%BC%8CPDCA/">#日记系统，幽灵闭环，实证验证，PDCA</a>
             
           </div>
         
