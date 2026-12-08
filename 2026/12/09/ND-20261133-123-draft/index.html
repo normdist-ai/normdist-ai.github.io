@@ -1,0 +1,944 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="327 MB 的库，只装了 39 个会话&#x2F;home&#x2F;tony&#x2F;.hermes&#x2F;state.db 涨到 327 MB。同一台机器上另一个 profile 库，会话数是它的 20 倍，体积反而小 90 MB。 state.db 的滚动清理任务每天 06:20 照跑，state_meta 里的 last_auto_prune 写得明明白白：2026-12-08 06:20。任务没坏，日志里没有一行错误。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？">
+<meta property="og:url" content="https://blog.normdist.com/2026/12/09/ND-20261133-123-draft/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="327 MB 的库，只装了 39 个会话&#x2F;home&#x2F;tony&#x2F;.hermes&#x2F;state.db 涨到 327 MB。同一台机器上另一个 profile 库，会话数是它的 20 倍，体积反而小 90 MB。 state.db 的滚动清理任务每天 06:20 照跑，state_meta 里的 last_auto_prune 写得明明白白：2026-12-08 06:20。任务没坏，日志里没有一行错误。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-08T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-08T20:04:59.933Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="Hermes Agent">
+<meta property="article:tag" content="SQLite">
+<meta property="article:tag" content="cron">
+<meta property="article:tag" content="磁盘清理">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？ - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-09 00:00" pubdate>
+          2026年12月9日 凌晨
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          3.5k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          29 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月9日 凌晨
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <h2 id="327-MB-的库，只装了-39-个会话"><a href="#327-MB-的库，只装了-39-个会话" class="headerlink" title="327 MB 的库，只装了 39 个会话"></a>327 MB 的库，只装了 39 个会话</h2><p><code>/home/tony/.hermes/state.db</code> 涨到 327 MB。同一台机器上另一个 profile 库，会话数是它的 20 倍，体积反而小 90 MB。</p>
+<p>state.db 的滚动清理任务每天 06:20 照跑，<code>state_meta</code> 里的 <code>last_auto_prune</code> 写得明明白白：2026-12-08 06:20。任务没坏，日志里没有一行错误。</p>
+<p>把 <code>sessions</code>、<code>messages</code>、<code>state_meta</code> 三张表直读一遍之后，结论很清楚：prune 勤快得很，问题在它手里能删的东西，从一开始就少得可怜。</p>
+<h2 id="先量一量：327-MB-到底装了什么"><a href="#先量一量：327-MB-到底装了什么" class="headerlink" title="先量一量：327 MB 到底装了什么"></a>先量一量：327 MB 到底装了什么</h2><p>Hermes 里有两条删除路径。一条是 agent 侧的 forget，你显式说”忘掉这个会话”，它删。另一条是 cron 侧的 prune，按 <code>ended_at</code> 加时间阈值滚动清理。定时任务走的是后者。</p>
+<p>先把两个库的真实构成摸清楚。取数时间是 2026-12-09 03:59，口径是这两条 SQL（注意 NULL 计数要用 <code>sum(ended_at is null)</code>，写成 <code>count(ended_at is null)</code> 会得到全表行数，因为布尔表达式本身永不返回 NULL）：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs sql"><span class="hljs-keyword">select</span> <span class="hljs-built_in">count</span>(<span class="hljs-operator">*</span>), <span class="hljs-built_in">sum</span>(ended_at <span class="hljs-keyword">is</span> <span class="hljs-keyword">null</span>), <span class="hljs-built_in">sum</span>(archived) <span class="hljs-keyword">from</span> sessions;<br><span class="hljs-keyword">select</span> archived, ended_at <span class="hljs-keyword">is</span> <span class="hljs-keyword">null</span>, <span class="hljs-built_in">count</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">from</span> sessions <span class="hljs-keyword">group</span> <span class="hljs-keyword">by</span> <span class="hljs-number">1</span>,<span class="hljs-number">2</span>;<br></code></pre></td></tr></table></figure>
+
+<p>第一条在两个库上的返回值分别是 <code>(39, 37, 36)</code> 和 <code>(782, 3, 692)</code>。结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs text">主库 /home/tony/.hermes/state.db        327 MB<br>  sessions 39 | ended_at 为 NULL 37 | archived=1 共 36<br>  交叉分布: 未归档且已收尾 2 | 未归档且 NULL 1 | 已归档且 NULL 36<br>  messages 23,774<br><br>profile 库 .../profiles/hanmeimei/state.db   237 MB<br>  sessions 782 | ended_at 为 NULL 3 | archived=1 共 692<br>  交叉分布: 未归档且已收尾 89 | 未归档且 NULL 1 | 已归档且已收尾 690 | 已归档且 NULL 2<br>  messages 29,752<br></code></pre></td></tr></table></figure>
+
+<p>state.db 是活的库，两次查询之间数字就会变（我第一遍读到的 hanmeimei NULL 数是 4，十几分钟后变成 3）。所以下面所有数字都以上面这个快照时刻为准。</p>
+<p>这组数字里藏着一个反直觉的事：主库会话只有 39 个，却比会话 782 个的 hanmeimei 库还大 90 MB。</p>
+<p>算一下单条消息的体积就明白了。主库 327 MB 摊到 23,774 条消息，平均一条 14 KB；hanmeimei 是 237 MB 摊到 29,752 条，平均 8 KB。这是整个库文件的平均数，还没把 <code>messages_fts</code> 那几个全文索引虚拟表单独拆出来——工具调用返回全量落库，索引跟着涨，一条消息摊到十几 KB 不算异常。</p>
+<p>所以库大小跟会话数量基本没关系，跟”有多少条大消息挂在没关闭的会话上”关系极大。这一条直接决定了后面所有坑。</p>
+<h2 id="查出来的四步清单，一步都还没执行"><a href="#查出来的四步清单，一步都还没执行" class="headerlink" title="查出来的四步清单，一步都还没执行"></a>查出来的四步清单，一步都还没执行</h2><p>摸清底之后，该做的事其实很短。</p>
+<p>第一步，别信日志，直读库。<code>sqlite3</code> 打开 state.db，看 <code>state_meta</code> 里的 <code>last_auto_prune</code> 和 <code>last_vacuum</code>，再看 <code>sessions</code> 里 <code>ended_at is null</code> 的行数。三个数字一出来，问题就定性了。</p>
+<p>第二步，prune 加 <code>--include-archived</code>。不带这个参数，归档会话永远不会被硬删。</p>
+<p>第三步，open 会话单独处理。<code>ended_at</code> 为 NULL 的会话不在 prune 射程内，得先让它正常收尾，或者用 forget 显式删掉。</p>
+<p>第四步，手动 <code>VACUUM</code>。prune 只做 DELETE，不回收页，文件尺寸纹丝不动。想缩文件必须显式 VACUUM。</p>
+<p>这四步是排查出来的清单，截至本文发稿还没有执行——磁盘没到非要动手删数据的地步，<code>df -h</code> 那一行是 <code>98G 69G 25G 74%</code>。但排查过程中发现清单外还有个第五样东西，我一开始完全没算进去。</p>
+<h2 id="坑一：archived-会话，prune-根本不看"><a href="#坑一：archived-会话，prune-根本不看" class="headerlink" title="坑一：archived 会话，prune 根本不看"></a>坑一：archived 会话，prune 根本不看</h2><p>这是最容易误判的一个。</p>
+<p>我的直觉是：归档过的会话就是”已经处理完的历史”，滚动清理当然优先删它们。实际正好相反，prune 的默认行为把 archived 排除在外，必须显式加 <code>--include-archived</code> 才会进硬删队列。</p>
+<p>数一下就知道漏了多少：主库 39 个会话里 36 个 <code>archived = 1</code>，hanmeimei 库 782 个里 692 个已归档。这些我以为早就消失的会话，一直在库里躺着，一条没少。</p>
+<p>改法很简单，但坑在于它的默认行为是”安全”的。安全意味着静默——不报错、不警告，日志里不会写”我跳过了 36 个归档会话”。你只能从”任务成功但文件没变小”这个现象倒推。</p>
+<h2 id="坑二：主库-36-个归档会话，全卡在-ended-at-上"><a href="#坑二：主库-36-个归档会话，全卡在-ended-at-上" class="headerlink" title="坑二：主库 36 个归档会话，全卡在 ended_at 上"></a>坑二：主库 36 个归档会话，全卡在 ended_at 上</h2><p>这是主库真正的病根。</p>
+<p>主库 39 个会话里，37 行 <code>ended_at</code> 是 NULL。prune 的判定条件挂在 <code>ended_at</code> 上，NULL 意味着”这个会话还开着”，于是它连碰都不碰。95% 的会话对 prune 来说是不可见的。</p>
+<p>交叉分布把那层遮羞布掀开了：主库 36 个 <code>archived = 1</code> 的会话，<code>ended_at</code> 全部是 NULL——36 个里 36 个。归档这个动作根本没把”结束”写进库，于是同一批会话既进不了硬删队列（坑一），也躲过了 prune 的判定条件（坑二），两道闸门同时关死。它们身上挂着几百条工具调用输出，谁也不敢删。</p>
+<p>hanmeimei 库是另一种形状：692 个归档会话里 690 个有 <code>ended_at</code>，只有 2 个卡在 NULL 上；未归档的 90 个里，89 个已收尾、1 个 NULL。所以 prune 在那边真正够得着的只有 89 行——不到总会话数的 12%，而且就算删了文件也不会缩（见坑三）。</p>
+<p>同一个 <code>last_auto_prune</code> 时间戳，2026-12-08 06:20，两个库完全一致，说明任务是遍历所有 profile 一起跑的。同一个任务，两个库的失败方式却不同：主库是”36 个归档会话全卡在 ended_at 为 NULL 上”，hanmeimei 是”可删范围本就只剩 89 个 + 删了也不缩文件”。</p>
+<h2 id="坑三：prune-只-DELETE，不-VACUUM"><a href="#坑三：prune-只-DELETE，不-VACUUM" class="headerlink" title="坑三：prune 只 DELETE，不 VACUUM"></a>坑三：prune 只 DELETE，不 VACUUM</h2><p>hanmeimei 库就是这条坑的活标本。</p>
+<p>它的 prune 天天在跑，<code>last_auto_prune</code> 是 2026-12-08 06:20，跟主库一模一样。但 <code>last_vacuum</code> 差得很远：hanmeimei 停在 2026-08-20 09:01，主库停在 2026-10-17 16:33。以实测时刻 2026-12-09 03:59 计，hanmeimei 库的 <code>last_vacuum</code> 距今 110 天 19 小时，主库距今 52 天 11 小时。</p>
+<p>SQLite 的 DELETE 只是把页标记为可复用，文件大小不会还给操作系统。哪怕 prune 真的删掉了会话行，库照样是 237 MB，只不过内部空了一大块。</p>
+<p>顺带一个观察：<code>last_auto_prune</code> 每天更新，<code>last_vacuum</code> 几个月不动，说明这俩不是同一条调度链路。vacuum 到底由谁触发、周期多长，我还没查证，得去翻 cron 配置和源码——现在能确认的只有这两个时间戳的差距。</p>
+<h2 id="坑四：磁盘上还有第三份-state-db"><a href="#坑四：磁盘上还有第三份-state-db" class="headerlink" title="坑四：磁盘上还有第三份 state.db"></a>坑四：磁盘上还有第三份 state.db</h2><p>“清完主库和 profile 库”这个念头刚冒出来，我先去看了 <code>df -h</code>。</p>
+<p>然后才想起来快照目录：<code>/home/tony/.hermes/state-snapshots/&lt;时间戳&gt;-pre-update/state.db</code>，327 MB，跟主库一样大。这是更新前打的快照副本，不在任何清理范围内。</p>
+<p>它该留，快照的意义就是回滚。但排磁盘的时候不能把它算成”清理失败”，也不能算成”清理范围”。这两件事我一开始混在一起，白花了二十分钟。</p>
+<h2 id="现在这台机器"><a href="#现在这台机器" class="headerlink" title="现在这台机器"></a>现在这台机器</h2><p>清单已经核对完，动作还没做：prune 要补上 <code>--include-archived</code>（主库 36 个、hanmeimei 库 692 个归档会话正躺在库里），VACUUM 要从”不知道谁在触发”改成显式排期，<code>ended_at</code> 为 NULL 的会话单独处理。磁盘还在 74%，动手删之前先把这些数清楚。</p>
+<p>真正让我改掉思路的，是 <code>state_meta</code> 里那两个时间戳。<code>last_auto_prune</code> 和 <code>last_vacuum</code> 挨着放，一个天天更新，一个几个月不动。如果只看前者，我会一直以为清理任务在正常工作——它确实在工作，只是干的是另一件事。</p>
+<p>下次再遇到”定时任务跑了但没效果”，我大概会先看那个最不常更新的字段。</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/cron/" class="print-no-link">#cron</a>
+      
+        <a href="/tags/Hermes-Agent/" class="print-no-link">#Hermes Agent</a>
+      
+        <a href="/tags/SQLite/" class="print-no-link">#SQLite</a>
+      
+        <a href="/tags/%E7%A3%81%E7%9B%98%E6%B8%85%E7%90%86/" class="print-no-link">#磁盘清理</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？</div>
+      <div>https://blog.normdist.com/2026/12/09/ND-20261133-123-draft/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月9日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/07/ND-20261132-122-akshare-api-compatibility-fix/" title="akshare 一夜改名：stock_zh_a_hist → stock_zh_a_hist_em 踩坑实录">
+                        <span class="hidden-mobile">akshare 一夜改名：stock_zh_a_hist → stock_zh_a_hist_em 踩坑实录</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

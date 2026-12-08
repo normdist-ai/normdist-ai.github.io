@@ -1,0 +1,950 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="一个 AttributeError 引发的血案，以及改名背后真正的三个坑">
+<meta property="og:type" content="article">
+<meta property="og:title" content="akshare 一夜改名：stock_zh_a_hist → stock_zh_a_hist_em 踩坑实录">
+<meta property="og:url" content="https://blog.normdist.com/2026/12/07/ND-20261132-122-akshare-api-compatibility-fix/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="一个 AttributeError 引发的血案，以及改名背后真正的三个坑">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-06T19:50:33.229Z">
+<meta property="article:modified_time" content="2026-12-06T19:50:33.230Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="akshare">
+<meta property="article:tag" content="python">
+<meta property="article:tag" content="数据工程">
+<meta property="article:tag" content="踩坑">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>akshare 一夜改名：stock_zh_a_hist → stock_zh_a_hist_em 踩坑实录 - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">akshare 一夜改名：stock_zh_a_hist → stock_zh_a_hist_em 踩坑实录</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-07 03:50" pubdate>
+          2026年12月7日 凌晨
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          3.4k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          29 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">akshare 一夜改名：stock_zh_a_hist → stock_zh_a_hist_em 踩坑实录</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月7日 凌晨
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <p>凌晨两点，Hermes Agent 0.x 的定时任务准时开跑，把几千只股票的日线数据往本地库里灌。早上八点我打开看板，全是空白。日志翻到底，只有一行孤零零的 <code>AttributeError</code>，没有堆栈上下文，没有告警，安静得像是自己悄悄退场的。</p>
+<p>第一反应是网络挂了。ping 东财，通。第二反应是数据源被限流了。手动跑一只股票，还是不行。真正的原因藏得很浅，但顺着它挖下去，后面还埋着三个更费时间的坑。</p>
+<h2 id="一行-AttributeError，我找了半小时"><a href="#一行-AttributeError，我找了半小时" class="headerlink" title="一行 AttributeError，我找了半小时"></a>一行 AttributeError，我找了半小时</h2><p>把脚本单独拎出来跑，报错终于完整了：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">File <span class="hljs-string">&quot;/home/tony/quant/fetch_daily.py&quot;</span>, line <span class="hljs-number">42</span>, <span class="hljs-keyword">in</span> fetch_one<br>    df = ak.stock_zh_a_hist(symbol=code, period=<span class="hljs-string">&quot;daily&quot;</span>,<br>                            start_date=start, end_date=end, adjust=<span class="hljs-string">&quot;qfq&quot;</span>)<br>AttributeError: module <span class="hljs-string">&#x27;akshare&#x27;</span> has no attribute <span class="hljs-string">&#x27;stock_zh_a_hist&#x27;</span><br></code></pre></td></tr></table></figure>
+
+<p><code>has no attribute</code>，翻译过来就是”这个函数根本不存在”。上周还能跑，中间我只干了一件事：<code>pip install -U akshare</code>。</p>
+<p>与其翻 changelog，不如直接问模块自己。一行命令：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">python -c <span class="hljs-string">&quot;import akshare as ak; print([x for x in dir(ak) if &#x27;zh_a_hist&#x27; in x])&quot;</span><br></code></pre></td></tr></table></figure>
+
+<p>输出里明明白白躺着 <code>stock_zh_a_hist_em</code>、<code>stock_zh_a_hist_min_em</code>、<code>stock_zh_a_hist_tx</code>、<code>stock_zh_a_hist_sina</code>。旧的无前缀版本，没了。</p>
+<h2 id="名字里带-em-的不是玄学"><a href="#名字里带-em-的不是玄学" class="headerlink" title="名字里带 _em 的不是玄学"></a>名字里带 <code>_em</code> 的不是玄学</h2><p>搞清楚了改名逻辑，后面就不会再被吓到。</p>
+<p>同一份 A 股日线，akshare 有好几个来源：东方财富、新浪、腾讯、网易。早些年图省事，东财那份直接占了无前缀的名字，其他来源被迫加后缀。随着接口越加越多，无前缀的”默认款”迟早会撞车，于是东财系全部统一挂上 <code>_em</code>（EastMoney），旧名字最终被摘掉。</p>
+<p>所以看到 <code>_em</code>、<code>_sina</code>、<code>_tx</code> 这类后缀，先别当成噪音，它告诉你数据从哪来。不同源的复权口径、停牌处理、字段完整度都不一样，后缀不是装饰。</p>
+<p>顺手记一条：<code>pip install -U</code> 之前先 <code>pip freeze &gt; requirements.txt</code>。这次要是锁住版本，我早上看到的就不是空白看板了。</p>
+<h2 id="改完名字，字段名又换了一身衣服"><a href="#改完名字，字段名又换了一身衣服" class="headerlink" title="改完名字，字段名又换了一身衣服"></a>改完名字，字段名又换了一身衣服</h2><p>把 <code>stock_zh_a_hist</code> 换成 <code>stock_zh_a_hist_em</code>，脚本确实不报错了。但跑完写库，下游算涨跌幅的模块直接除零。</p>
+<p>原因是列名。旧代码里我按英文列名取值 <code>df[&quot;close&quot;]</code>，东财接口返回的是中文列：日期、开盘、收盘、最高、最低、成交量、成交额、振幅、涨跌幅、涨跌额、换手率。</p>
+<p>Python 取不存在的 key 会报 KeyError，但如果中间隔了一层 <code>df.values</code> 或者 <code>to_dict(orient=&quot;records&quot;)</code>，错误就会往后传一站才爆，定位成本翻几倍。稳妥做法是在数据入口处统一改名，让下游永远只见英文：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">COLUMN_MAP = &#123;<br>    <span class="hljs-string">&quot;日期&quot;</span>: <span class="hljs-string">&quot;date&quot;</span>, <span class="hljs-string">&quot;开盘&quot;</span>: <span class="hljs-string">&quot;open&quot;</span>, <span class="hljs-string">&quot;收盘&quot;</span>: <span class="hljs-string">&quot;close&quot;</span>,<br>    <span class="hljs-string">&quot;最高&quot;</span>: <span class="hljs-string">&quot;high&quot;</span>, <span class="hljs-string">&quot;最低&quot;</span>: <span class="hljs-string">&quot;low&quot;</span>, <span class="hljs-string">&quot;成交量&quot;</span>: <span class="hljs-string">&quot;volume&quot;</span>,<br>    <span class="hljs-string">&quot;成交额&quot;</span>: <span class="hljs-string">&quot;amount&quot;</span>, <span class="hljs-string">&quot;振幅&quot;</span>: <span class="hljs-string">&quot;amplitude&quot;</span>,<br>    <span class="hljs-string">&quot;涨跌幅&quot;</span>: <span class="hljs-string">&quot;pct_chg&quot;</span>, <span class="hljs-string">&quot;涨跌额&quot;</span>: <span class="hljs-string">&quot;chg&quot;</span>, <span class="hljs-string">&quot;换手率&quot;</span>: <span class="hljs-string">&quot;turnover&quot;</span>,<br>&#125;<br>df = df.rename(columns=COLUMN_MAP)<br></code></pre></td></tr></table></figure>
+
+<p>顺带把 <code>date</code> 列显式 <code>pd.to_datetime</code> 一次。接口返回的字符串格式在不同版本里飘过，别赌它。</p>
+<h2 id="复权参数选错，数据看着对其实全错"><a href="#复权参数选错，数据看着对其实全错" class="headerlink" title="复权参数选错，数据看着对其实全错"></a>复权参数选错，数据看着对其实全错</h2><p>这个坑最阴，因为它不报错。</p>
+<p><code>adjust</code> 参数有三个值：空字符串是不复权，<code>qfq</code> 是前复权，<code>hfq</code> 是后复权。旧代码依赖默认值，升级后默认值的行为我 assumed 没变——结果历史价格整段偏移。</p>
+<p>更要命的是前复权的性质：<strong>每次除权除息，全部历史价格都会被重算</strong>。也就是说今天拉的 <code>qfq</code> 数据和上个月拉的 <code>qfq</code> 数据，同一个交易日的收盘价可能不一样。落库的时候如果不记录复权方式，回测结果就会随时间漂移，而且完全无法复现。</p>
+<p>我的处理是表里加一个 <code>adjust</code> 字段，把当时用的口径一起存下来。回测统一用 <code>qfq</code>，但绝不做跨批次直接对比。</p>
+<h2 id="东财的接口很热情，但也很脆"><a href="#东财的接口很热情，但也很脆" class="headerlink" title="东财的接口很热情，但也很脆"></a>东财的接口很热情，但也很脆</h2><p>几千只股票循环拉，跑到第几百只的时候开始偶发 <code>RemoteDisconnected</code>。不是限流封禁，就是单纯连接被重置，重跑一次又好了。</p>
+<p>这种”偶发且能自愈”的错误最讨厌，测试环境永远复现不了。加个带退避的重试就够了：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> attempt <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">3</span>):<br>    <span class="hljs-keyword">try</span>:<br>        df = fetch_one(code)<br>        <span class="hljs-keyword">break</span><br>    <span class="hljs-keyword">except</span> Exception:<br>        <span class="hljs-keyword">if</span> attempt == <span class="hljs-number">2</span>:<br>            <span class="hljs-keyword">raise</span><br>        time.sleep(<span class="hljs-number">2</span> ** attempt + random.random())<br></code></pre></td></tr></table></figure>
+
+<p>另外要单独处理空表。股票停牌、代码写错、日期区间无数据，接口返回的是空 DataFrame 而不是异常。<code>df.empty</code> 判断要放在 <code>rename</code> 之前——空表的列可能压根不存在，rename 会静默通过，然后错误一路传到写库环节。</p>
+<h2 id="让本地模型读日志，它给我编了个接口"><a href="#让本地模型读日志，它给我编了个接口" class="headerlink" title="让本地模型读日志，它给我编了个接口"></a>让本地模型读日志，它给我编了个接口</h2><p>排查卡住的时候，我把 traceback 丢给了本地的 Qwen3.8-27B（模型文件在 <code>/home/tony/.llama-helper/models/</code> 下，llama.cpp 起的）。</p>
+<p>它回答得非常自信：把 <code>stock_zh_a_hist</code> 换成 <code>stock_zh_a_hist_em</code> 就行，或者用 <code>ak.stock_zh_a_daily()</code>，参数是 symbol 和 adjust。</p>
+<p>第一条是对的，第二条是坑。<code>stock_zh_a_daily</code> 确实存在，但它的返回结构完全不同——索引直接是日期，没有涨跌幅和换手率列，塞进现有管道会静默产出半成品数据。</p>
+<p>教训很直白：<strong>模型给的接口名，必须用 <code>dir()</code> 或 <code>inspect.signature</code> 验一遍再动手</strong>。本地模型在”像不像”这件事上很在行，在”存不存在”这件事上一点把握都没有。它帮我省的是定位时间，不是决策时间。</p>
+<h2 id="失败要出声"><a href="#失败要出声" class="headerlink" title="失败要出声"></a>失败要出声</h2><p>最后补一句跟 akshare 无关的。</p>
+<p>这次真正浪费时间的不是改名，是 Hermes Agent 0.x 把异常吞在任务里，只写日志不报警。凌晨两点挂掉，早上八点我才看见，中间六个小时的数据缺口一直没人知道。</p>
+<p>现在脚本跑通了，看板也有数了。但我对硬编码的接口名彻底没信心了，加了一层探测：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">hist</span>(<span class="hljs-params">symbol, start_date, end_date, adjust=<span class="hljs-string">&quot;qfq&quot;</span>, period=<span class="hljs-string">&quot;daily&quot;</span></span>):<br>    <span class="hljs-keyword">for</span> name <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;stock_zh_a_hist&quot;</span>, <span class="hljs-string">&quot;stock_zh_a_hist_em&quot;</span>):<br>        fn = <span class="hljs-built_in">getattr</span>(ak, name, <span class="hljs-literal">None</span>)<br>        <span class="hljs-keyword">if</span> fn <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            <span class="hljs-keyword">return</span> fn(symbol=symbol, period=period, start_date=start_date,<br>                      end_date=end_date, adjust=adjust)<br>    <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;akshare 里没有可用的 A 股日线接口，检查版本&quot;</span>)<br></code></pre></td></tr></table></figure>
+
+<p>下次它再改名，报错信息至少会告诉我”检查版本”，而不是让我对着 <code>AttributeError</code> 猜半小时。</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/%E8%B8%A9%E5%9D%91/" class="print-no-link">#踩坑</a>
+      
+        <a href="/tags/akshare/" class="print-no-link">#akshare</a>
+      
+        <a href="/tags/python/" class="print-no-link">#python</a>
+      
+        <a href="/tags/%E6%95%B0%E6%8D%AE%E5%B7%A5%E7%A8%8B/" class="print-no-link">#数据工程</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>akshare 一夜改名：stock_zh_a_hist → stock_zh_a_hist_em 踩坑实录</div>
+      <div>https://blog.normdist.com/2026/12/07/ND-20261132-122-akshare-api-compatibility-fix/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月7日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/12/09/ND-20261133-123-draft/" title="state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？</span>
+                        <span class="visible-mobile">上一篇</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/04/ND-20261205-draft/" title="博客发布系统连续瘫痪五日复盘：从监控盲区到 PDCA 断裂的全链路诊断——为何“人工触发”不再是可持续方案？">
+                        <span class="hidden-mobile">博客发布系统连续瘫痪五日复盘：从监控盲区到 PDCA 断裂的全链路诊断——为何“人工触发”不再是可持续方案？</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

@@ -389,6 +389,98 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/12/09/ND-20261133-123-draft/" target="_self">
+          state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/09/ND-20261133-123-draft/" target="_self">
+        <div>
+          327 MB 的库，只装了 39 个会话/home/tony/.hermes/state.db 涨到 327 MB。同一台机器上另一个 profile 库，会话数是它的 20 倍，体积反而小 90 MB。 state.db 的滚动清理任务每天 06:20 照跑，state_meta 里的 last_auto_prune 写得明明白白：2026-12-08 06:20。任务没坏，日志里没有一行错误。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-09 00:00" pubdate>
+              2026-12-09
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/cron/">#cron</a>
+            
+              <a href="/tags/Hermes-Agent/">#Hermes Agent</a>
+            
+              <a href="/tags/SQLite/">#SQLite</a>
+            
+              <a href="/tags/%E7%A3%81%E7%9B%98%E6%B8%85%E7%90%86/">#磁盘清理</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
+        <a href="/2026/12/07/ND-20261132-122-akshare-api-compatibility-fix/" target="_self">
+          akshare 一夜改名：stock_zh_a_hist → stock_zh_a_hist_em 踩坑实录
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/07/ND-20261132-122-akshare-api-compatibility-fix/" target="_self">
+        <div>
+          一个 AttributeError 引发的血案，以及改名背后真正的三个坑
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-07 03:50" pubdate>
+              2026-12-07
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E8%B8%A9%E5%9D%91/">#踩坑</a>
+            
+              <a href="/tags/akshare/">#akshare</a>
+            
+              <a href="/tags/python/">#python</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E5%B7%A5%E7%A8%8B/">#数据工程</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/12/04/ND-20261205-draft/" target="_self">
           博客发布系统连续瘫痪五日复盘：从监控盲区到 PDCA 断裂的全链路诊断——为何“人工触发”不再是可持续方案？
         </a>
@@ -836,140 +928,6 @@
               <a href="/tags/strata/">#strata</a>
             
               <a href="/tags/qwen/">#qwen</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/16/ND-20261116-001-child-agent-zero-tool-draft/" target="_self">
-          子代理0工具空转：李雷kanban连续5天2msg/0tool的系统性调查——skill配置、model响应、prompt设计三层排查法
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/16/ND-20261116-001-child-agent-zero-tool-draft/" target="_self">
-        <div>
-          子代理0工具空转：李雷kanban连续5天2msg&#x2F;0tool的系统性调查——skill配置、model响应、prompt设计三层排查法读完这篇文章后，你会发现：子代理的“活”不只是能不能说话，更在于它能不能“做事”。 背景：一场“静默”的失踪2026-10-22 午夜，李雷配置了一个叫 weather-check 的子技能，从此开启了 5 天的“静默”之旅——它每天调用 2 次 Kan
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-16 09:00" pubdate>
-              2026-11-16
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" class="category-chain-item">技术笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Agent/">#AI Agent</a>
-            
-              <a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/">#故障排查</a>
-            
-              <a href="/tags/PDCA/">#PDCA</a>
-            
-              <a href="/tags/%E5%AD%90%E4%BB%A3%E7%90%86/">#子代理</a>
-            
-              <a href="/tags/kanban/">#kanban</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/10/ND-20261121-121-profile-data-isolation-trap/" target="_self">
-          profile 数据隔离陷阱：状态数据库不共享的隐蔽成本
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/10/ND-20261121-121-profile-data-isolation-trap/" target="_self">
-        <div>
-          上周我把 Hermes Agent 的 profile 从 default 切到 work，它开口第一句是：”请问您希望我为这个项目建立索引吗？” 那个仓库我已经让它啃了三个星期。 第一反应是模型抽风。可 Qwen3.8-27B 还是那个 Qwen3.8-27B，权重文件安安静静躺在 /home/tony/.llama-helper/models/ 里，一个字节都没动过。真正变的是别的东西——He
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-10 09:00" pubdate>
-              2026-11-10
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" class="category-chain-item">技术笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/Hermes-Agent/">#Hermes Agent</a>
-            
-              <a href="/tags/%E6%9C%AC%E5%9C%B0%E9%83%A8%E7%BD%B2/">#本地部署</a>
-            
-              <a href="/tags/%E7%8A%B6%E6%80%81%E7%AE%A1%E7%90%86/">#状态管理</a>
             
           </div>
         
