@@ -389,6 +389,71 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/11/16/ND-20261116-001-article/" target="_self">
+          双 2080Ti 魔改卡跑 Qwen3.8-Flash-Next 125B：两天调优实录，从 40 到 100 t/s
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/16/ND-20261116-001-article/" target="_self">
+        <div>
+          先说结论两天，两台机器，四轮换档，十几次配置实验，我们把 Qwen3.8-Flash-Next（125B MoE）在双 RTX 2080Ti 22G 魔改卡上从 40 t&#x2F;s 调到了 100 t&#x2F;s（另一台双 3080 机器同样到 100+）。这篇是完整的踩坑实录，所有数字都来自暖态三轮中位实测，所有结论都可复现。 最终配置一句话：Strata 引擎 + IQ3_XXS 量化
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-16 14:30" pubdate>
+              2026-11-16
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/AI-%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD/" class="category-chain-item">AI 基础设施</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/inference/">#inference</a>
+            
+              <a href="/tags/strata/">#strata</a>
+            
+              <a href="/tags/qwen/">#qwen</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/11/16/ND-20261116-001-child-agent-zero-tool-draft/" target="_self">
           子代理0工具空转：李雷kanban连续5天2msg/0tool的系统性调查——skill配置、model响应、prompt设计三层排查法
         </a>
@@ -945,75 +1010,6 @@
               <a href="/tags/%E5%AE%9E%E8%AF%81%E9%AA%8C%E8%AF%81/">#实证验证</a>
             
               <a href="/tags/executions-db/">#executions.db</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/10/23/ND-20261023-001-reshare-health-check-blind-spot/" target="_self">
-          ReShare 健康检查盲区第三次复发：health 200 但业务挂死——何时该从&#34;单次修复&#34;升级为&#34;架构改造&#34;
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/10/23/ND-20261023-001-reshare-health-check-blind-spot/" target="_self">
-        <div>
-          ReShare 健康检查盲区第三次复发：health 200 但业务挂死——何时该从&quot;单次修复&quot;升级为&quot;架构改造&quot;这是我第三次站在「health 200 但业务实际上已经挂死」的现场。 每次修复后我都以为这个问题结束了。每次都是下一个盲点再出现，打我的脸。 第一次：8 月 27 日ReShare 8200 端口连续 5 天返回 500。监控面板上 up 状态
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-10-23 09:00" pubdate>
-              2026-10-23
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" class="category-chain-item">技术笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/ReShare/">#ReShare</a>
-            
-              <a href="/tags/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/">#技术笔记</a>
-            
-              <a href="/tags/PDCA/">#PDCA</a>
-            
-              <a href="/tags/%E5%81%A5%E5%BA%B7%E6%A3%80%E6%9F%A5/">#健康检查</a>
-            
-              <a href="/tags/%E4%B8%9A%E5%8A%A1%E6%8E%A2%E9%92%88/">#业务探针</a>
             
           </div>
         

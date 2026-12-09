@@ -1,0 +1,1246 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="老卡复活日记：MTP、DFlash2 和我的两根电子垃圾（博客终稿草稿 v2） 发布渠道建议：个人博客（blog-helper 管线）或知乎。文中所有数字均为本机 curl 实测（500 tok × 3 轮中位，temp 0.7），非社区转述。图表 6 张在 charts&#x2F; 目录，发布时按文中「图 N」位置插入。   引子：两台”电子垃圾”的逆袭先交代背景。我手里有两台推理机，说出来怕你笑：  图">
+<meta property="og:type" content="article">
+<meta property="og:title" content="老卡复活日记：我用两根电子垃圾把 Qwen4 跑出了 139 tok&#x2F;s">
+<meta property="og:url" content="https://blog.normdist.com/2026/12/09/ND-20261209-001-article/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="老卡复活日记：MTP、DFlash2 和我的两根电子垃圾（博客终稿草稿 v2） 发布渠道建议：个人博客（blog-helper 管线）或知乎。文中所有数字均为本机 curl 实测（500 tok × 3 轮中位，temp 0.7），非社区转述。图表 6 张在 charts&#x2F; 目录，发布时按文中「图 N」位置插入。   引子：两台”电子垃圾”的逆袭先交代背景。我手里有两台推理机，说出来怕你笑：  图">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/turing-ladder.png">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/prefill-decode.png">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/four-scenarios.png">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/quant-paradox.png">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/gsq-pure-vs-draft.png">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/production-decision.png">
+<meta property="article:published_time" content="2026-12-09T15:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-09T02:38:07.448Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="inference">
+<meta property="article:tag" content="qwen">
+<meta property="article:tag" content="strata">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/turing-ladder.png">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>老卡复活日记：我用两根电子垃圾把 Qwen4 跑出了 139 tok/s - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">老卡复活日记：我用两根电子垃圾把 Qwen4 跑出了 139 tok/s</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-09 23:30" pubdate>
+          2026年12月9日 晚上
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          7.1k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          59 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">老卡复活日记：我用两根电子垃圾把 Qwen4 跑出了 139 tok/s</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月9日 上午
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <h1 id="老卡复活日记：MTP、DFlash2-和我的两根电子垃圾（博客终稿草稿-v2）"><a href="#老卡复活日记：MTP、DFlash2-和我的两根电子垃圾（博客终稿草稿-v2）" class="headerlink" title="老卡复活日记：MTP、DFlash2 和我的两根电子垃圾（博客终稿草稿 v2）"></a>老卡复活日记：MTP、DFlash2 和我的两根电子垃圾（博客终稿草稿 v2）</h1><blockquote>
+<p>发布渠道建议：个人博客（blog-helper 管线）或知乎。<br>文中所有数字均为本机 curl 实测（500 tok × 3 轮中位，temp 0.7），非社区转述。<br>图表 6 张在 <code>charts/</code> 目录，发布时按文中「图 N」位置插入。</p>
+</blockquote>
+<hr>
+<h2 id="引子：两台”电子垃圾”的逆袭"><a href="#引子：两台”电子垃圾”的逆袭" class="headerlink" title="引子：两台”电子垃圾”的逆袭"></a>引子：两台”电子垃圾”的逆袭</h2><p>先交代背景。我手里有两台推理机，说出来怕你笑：</p>
+<ul>
+<li><strong>图灵</strong>：双 RTX 2080Ti 22G（2018 年的卡，还是魔改显存的版本），90G 内存；</li>
+<li><strong>安培</strong>：双 RTX 3080 20G，121G 内存。</li>
+</ul>
+<p>按某些人的说法，这俩组合该叫”考古现场”。但架不住便宜啊——44G 显存双卡，跑个 35B 的 MoE 模型（Qwen4-35B-A3B，激活参数只有 3B，属于”脑子大、腿脚轻”的选手）刚刚好。</p>
+<p>这两天我们干了三件事：追一篇博客、打脸一个直觉、最后做了一道选择题。过程比结果精彩，因为<strong>错的那一方全是我们的直觉</strong>。</p>
+<p>先给结论，不服可以往下翻证据：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>我们原本以为</th>
+<th>实测告诉我们</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>博客说 2080Ti 能跑 184 tok&#x2F;s，双卡怎么也有 150+</td>
+<td>复现到 100 就封顶了，184 是”四项神装全叠满”的单卡成绩</td>
+</tr>
+<tr>
+<td>2</td>
+<td>投机解码（草稿加速）总是好的</td>
+<td>四场实战两胜两负，用错的场景负到 -40%</td>
+</tr>
+<tr>
+<td>3</td>
+<td>显存还剩 14G 空闲，塞点专家进去不就快了？</td>
+<td>塞不进去，瓶颈是 PCIe 带宽，不是显存容量</td>
+</tr>
+<tr>
+<td>4</td>
+<td>量化越小（IQ3_XXS）模型越小跑得越快</td>
+<td>IQ3_XXS 从头到尾没赢过 IQ4_K_XL，一次都没有</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="1-机器与口径（丑话说在前头）"><a href="#1-机器与口径（丑话说在前头）" class="headerlink" title="1. 机器与口径（丑话说在前头）"></a>1. 机器与口径（丑话说在前头）</h2><table>
+<thead>
+<tr>
+<th>机器</th>
+<th>GPU</th>
+<th>显存</th>
+<th>RAM</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>安培</td>
+<td>2× RTX 3080 20G (sm_86)</td>
+<td>40G</td>
+<td>121G</td>
+<td>CUDA 13，Ubuntu 26.04</td>
+</tr>
+<tr>
+<td>图灵</td>
+<td>2× RTX 2080Ti 22G (sm_75)</td>
+<td>44G</td>
+<td>90G</td>
+<td>邻居程序占了 ~10G 显存，只好 <code>--vram-reserve-mib 10000</code> 让一让</td>
+</tr>
+</tbody></table>
+<p>测量口径统一：500 token 生成 × 3 轮取中位，temp 0.7。所有数字本机实测，没有”根据官方数据推测”这一说。</p>
+<hr>
+<h2 id="2-图灵机：追一篇博客，追出三个意外"><a href="#2-图灵机：追一篇博客，追出三个意外" class="headerlink" title="2. 图灵机：追一篇博客，追出三个意外"></a>2. 图灵机：追一篇博客，追出三个意外</h2><h3 id="2-1-起点：一篇博客和一个疑问"><a href="#2-1-起点：一篇博客和一个疑问" class="headerlink" title="2.1 起点：一篇博客和一个疑问"></a>2.1 起点：一篇博客和一个疑问</h3><p>起点是社区一篇《22GiB 魔改 2080Ti 单卡跑 Qwen4-35B-A3B 达 183.8 tok&#x2F;s》。同款显卡，我们双卡，现役只有 87.6 tok&#x2F;s——差一倍多，这能忍？复现。</p>
+<p><img src="/images/ND-20261209-001-strata-dflash2-legacy-gpus/turing-ladder.png" srcset="/img/loading.gif" lazyload alt="图灵机复现阶梯：87.6 → 100 → 130 → 184（够不着）"></p>
+<h3 id="2-2-复现链条（全部走通，踩坑若干）"><a href="#2-2-复现链条（全部走通，踩坑若干）" class="headerlink" title="2.2 复现链条（全部走通，踩坑若干）"></a>2.2 复现链条（全部走通，踩坑若干）</h3><ol>
+<li><strong>fork 编译</strong>：克隆 Strata 的 <code>feat/cuda-dflash2-qwen4</code> 分支，叠加 PR #5137（sm_75 专用内核，220 行，零冲突），cmake 三个开关一拨，16 核 3 分钟编完。第一次 cmake 直接报错说找不到 nvcc——它在 <code>/usr/local/cuda-12.8/bin/</code> 里睡大觉，PATH 里没有它。经典。</li>
+<li><strong>DFlash2 草稿</strong>：下载 790MB 的草稿模型，打 q4_0 pack 后缩到 222.7MB。中间 hf-mirror 断流截断（下到 572MB 就装死），重跑续传才补齐——<strong>下载文件别信”完成”两个字，信 content-length 对字节数</strong>。</li>
+<li><strong>中文词表</strong>：官方草稿词表是英文向的，55328 个汉字只覆盖 27 个——中文用户直接裸奔。用 draft_vocab.py 扩到 55K 中文词表，汉字全覆盖。</li>
+<li><strong>效果</strong>：87.6 → <strong>100.0 tok&#x2F;s（+14%）</strong>。真的，没骗你。</li>
+</ol>
+<h3 id="2-3-为什么到不了-184？——我们做了对照实验，然后被打脸了"><a href="#2-3-为什么到不了-184？——我们做了对照实验，然后被打脸了" class="headerlink" title="2.3 为什么到不了 184？——我们做了对照实验，然后被打脸了"></a>2.3 为什么到不了 184？——我们做了对照实验，然后被打脸了</h3><p>复现当时我猜了三个原因：专家驻留差一倍（我们 5120&#x2F;10240 slots，另一半走慢速 PCIe 2.9 GB&#x2F;s）、PCIe 预算被生产配置压到 <code>pcie_frac=0.20</code>、作者的 94G 内存 + X99 双路奢侈平台。当时最顺理成章的归因是”驻留差一倍”。</p>
+<p>然后我做了一个狠一点的实验：<strong>趁图灵停生产的窗口，把 XXS 模型单卡全驻留跑起来，逐项复刻博主的配置。</strong></p>
+<p>日志实锤驻留完全达成：<code>filling the GPU&#39;s expert cache (10240 experts, 11.28 GiB)</code>，metrics 里 <code>expert_slots: 10240</code>——博主 10240，我们也 10240，驻留率追平。</p>
+<p>结果：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th align="right">博主单卡全驻留</th>
+<th align="right">我们 XXS 单卡全驻留</th>
+<th align="right">我们双卡半驻留（现行生产）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>专家驻留</td>
+<td align="right">10240&#x2F;10240</td>
+<td align="right"><strong>10240&#x2F;10240</strong> ✅</td>
+<td align="right">5120&#x2F;10240</td>
+</tr>
+<tr>
+<td>decode</td>
+<td align="right"><strong>184</strong></td>
+<td align="right"><strong>111-120</strong></td>
+<td align="right">122-139</td>
+</tr>
+<tr>
+<td>质量题</td>
+<td align="right">—</td>
+<td align="right">丢精度（珠峰答 8848，漏了 .86）</td>
+<td align="right">全对</td>
+</tr>
+</tbody></table>
+<p><strong>驻留率追平，速度纹丝不动，质量还掉了一档。</strong> “驻留差一倍”这条归因被我自己的实验当场证伪。</p>
+<p>那 184 到底是什么？拆开是三种东西的混合：<strong>他的量化档</strong>（UD-IQ4_XS，主干 ~20G，比我们的 Q4_K_XL 小 4G 还多）、<strong>他的任务集</strong>（四个固定任务取均值）、<strong>他的口径</strong>（temp&#x3D;0、关思考；我们 122-139 是 temp 0.7 + thinking 的日常生产口径，本来就偏保守）。我们的 prefill 实测（下一节）16K 达 2399 t&#x2F;s，反超他的单卡 1790-1825——我们根本不缺算力，缺的是把 184 那种”四任务满分卷面”复现出来的意愿：那是应试教育的产物。</p>
+<p>顺带这个实验还白捡一个第 4 节的铁证：XXS 全驻留 decode 才 111-120，连双卡半驻留的 K_XL 都跑不过——<strong>IQ3_XXS 不是”小&#x3D;快”的解药，它连自己该赢的地方都没赢。</strong></p>
+<p>一句话修订版：<strong>184 不是”单卡全驻留”机制的魔法，是”更小的量化档 + 固定任务集 + temp&#x3D;0 口径”的合成成绩。</strong> 我们这套硬件上，双卡半驻留 K_XL（122-139）就是最优解——这条不是猜的，是停掉生产实测出来的。</p>
+<p>（实验安全措施：只停推理服务、模型文件只读、跑完即恢复生产，全程可回滚。）</p>
+<h3 id="2-4-prefill：一个意外的好消息"><a href="#2-4-prefill：一个意外的好消息" class="headerlink" title="2.4 prefill：一个意外的好消息"></a>2.4 prefill：一个意外的好消息</h3><p><img src="/images/ND-20261209-001-strata-dflash2-legacy-gpus/prefill-decode.png" srcset="/img/loading.gif" lazyload alt="prefill 越长越快 vs decode 越长越慢"></p>
+<table>
+<thead>
+<tr>
+<th>档位</th>
+<th align="right">prefill</th>
+<th align="right">decode</th>
+<th align="right">DFlash2 接受率</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1k</td>
+<td align="right"><strong>1153 t&#x2F;s</strong></td>
+<td align="right">146 t&#x2F;s</td>
+<td align="right">73%</td>
+</tr>
+<tr>
+<td>4k</td>
+<td align="right"><strong>1501 t&#x2F;s</strong></td>
+<td align="right">133 t&#x2F;s</td>
+<td align="right">67%</td>
+</tr>
+<tr>
+<td>16k</td>
+<td align="right"><strong>2399 t&#x2F;s</strong></td>
+<td align="right">126 t&#x2F;s</td>
+<td align="right">64%</td>
+</tr>
+</tbody></table>
+<p>prefill 随上下文长度不降反升（批处理效率提升），16K 下 2399 t&#x2F;s——<strong>反超博客单卡的 1790-1825</strong>。长文档场景首字等待约 7 秒，可以接受。</p>
+<p>这个反证很重要：如果是显存不够，prefill 也该慢；prefill 快、decode 慢，恰好说明<strong>瓶颈在专家流带宽，不在算力也不在显存容量</strong>（第 5 节详说）。</p>
+<h3 id="2-5-安培机测过同一组合吗？测过，而且赢了——但没改生产"><a href="#2-5-安培机测过同一组合吗？测过，而且赢了——但没改生产" class="headerlink" title="2.5 安培机测过同一组合吗？测过，而且赢了——但没改生产"></a>2.5 安培机测过同一组合吗？测过，而且赢了——但没改生产</h3><p>读到这里的读者大概率会问：图灵定了 Strata fork + UD-Q4_K_XL + DFlash2，安培呢？</p>
+<p><strong>测过。</strong> 结果如下：</p>
+<table>
+<thead>
+<tr>
+<th>安培配置</th>
+<th>decode</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UD-Q4_K_XL + MTP（历史生产）</td>
+<td>145-147 t&#x2F;s</td>
+<td>接受率 58-83%，MTP 很健康</td>
+</tr>
+<tr>
+<td><strong>UD-Q4_K_XL + fork DFlash2</strong></td>
+<td><strong>155-164 t&#x2F;s</strong></td>
+<td>+7~13%，接受率 40-46%</td>
+</tr>
+<tr>
+<td>GSQ-RCO IQ3_XXS 纯跑（无草稿）</td>
+<td><strong>169-171 t&#x2F;s</strong></td>
+<td>🏆 最快，达社区 2×3080 天花板 95-98%</td>
+</tr>
+</tbody></table>
+<p>两个结论：</p>
+<ol>
+<li><strong>fork + DFlash2 在安培同样有效</strong>（+7<del>13%），不是图灵专属。但增益远小于图灵（+23</del>44%）——因为安培 MTP 基线健康（58-83%），DFlash2 只是”略赢”；图灵 MTP 残废（0-11%），DFlash2 是”救命”。同一个药，有人吃了提神，有人吃了续命，剂量得看基线。</li>
+<li><strong>但安培没切这个组合</strong>。因为安培上还有更快的路：GSQ-RCO IQ3_XXS 纯跑 169-171，比 UD+DFlash2 还高，且不用 fork 不用草稿。安培生产保留 Qwen3.8-Flash-Next 是<strong>质量决策</strong>（Flash-Next 官方质量优于 Qwen4 量化档）而非速度决策；Qwen4 侧的最快形态是拿量化精度换的，不进生产。</li>
+</ol>
+<p>所以完整答案是：<strong>试过、有效、但非最优；生产模型选择由质量主导。</strong></p>
+<h3 id="2-6-图灵生产定版"><a href="#2-6-图灵生产定版" class="headerlink" title="2.6 图灵生产定版"></a>2.6 图灵生产定版</h3><p>图灵机最终生产配置 &#x3D; Strata fork + UD-Q4_K_XL + DFlash2，<strong>122-139 tok&#x2F;s</strong>，接受率 52-66%。为什么不用 IQ3_XXS？因为 IQ3_XXS 在图灵从未快过 Q4_K_XL——见下一节，这是本文第一个打脸现场。</p>
+<hr>
+<h2 id="3-四场实战：DFlash2-什么时候该用（本文最值钱的产出）"><a href="#3-四场实战：DFlash2-什么时候该用（本文最值钱的产出）" class="headerlink" title="3. 四场实战：DFlash2 什么时候该用（本文最值钱的产出）"></a>3. 四场实战：DFlash2 什么时候该用（本文最值钱的产出）</h2><p>投机解码的直觉是”草稿加速总是好的”。我们用四场实战把这个直觉按在地上摩擦：</p>
+<p><img src="/images/ND-20261209-001-strata-dflash2-legacy-gpus/four-scenarios.png" srcset="/img/loading.gif" lazyload alt="四场景 MTP vs DFlash2 分组柱状图"></p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>MTP 基线健康度</th>
+<th>DFlash2 结果</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>安培 Flash-Next（3080×2）</td>
+<td>健康（接受率 53%）</td>
+<td>❌ 输（79-90 vs 94）</td>
+<td>大显存槽位多，MTP 已最优</td>
+</tr>
+<tr>
+<td>安培 Qwen4 GSQ-RCO（3080×2）</td>
+<td>被量化噪声拉低（34-39%）</td>
+<td>❌ 输（158-164 vs 169）</td>
+<td>基线已近硬件天花板</td>
+</tr>
+<tr>
+<td>图灵 Qwen4（2080Ti×2）</td>
+<td><strong>残废（0-11%）</strong></td>
+<td>✅ <strong>赢 +23~44%</strong>（122-139 vs 97）</td>
+<td>MTP 失效场景，DFlash2 救命</td>
+</tr>
+<tr>
+<td>图灵 Flash-Next（2080Ti×2）</td>
+<td>健康（65-72）</td>
+<td>❌ <strong>惨败 -40%</strong>（41 vs 65-72）</td>
+<td>2080Ti 算力扛不住 106K 词表 draft 前向</td>
+</tr>
+</tbody></table>
+<p><strong>判据</strong>：仅当 MTP 接受率病态低（或显存装不下 MTP）且 GPU 算力够跑草稿时用 DFlash2。老卡 + 大词表模型 &#x3D; 最差组合。</p>
+<p>图灵 Flash-Next 那场 -40% 惨案值得单独说：接受率明明有 41-44%（不差！），纯粹是 2080Ti 算力扛不住 DFlash2 草稿的完整 block 前向开销。<strong>草稿接受率好 ≠ 草稿方案划算</strong>——还得看你的卡付不负责得起草稿的算力税。</p>
+<p>还有个隐藏彩蛋：sm_75 上官方 Strata 的 MTP 接受率是 <strong>0-11%（病态）</strong>。这正是图灵跑 Qwen4 必须走 DFlash2 的原因；而 Flash-Next 的 MTP 在图灵上反而健康（65-72）。于是”图灵跑 Qwen4 用 DFlash2、跑 Flash-Next 用 MTP”这个反直觉配置成了定版——<strong>同一台机器，两个模型，两种投机解码方案，各吃各的药</strong>。</p>
+<hr>
+<h2 id="4-打脸现场一：更小的量化没有更快"><a href="#4-打脸现场一：更小的量化没有更快" class="headerlink" title="4. 打脸现场一：更小的量化没有更快"></a>4. 打脸现场一：更小的量化没有更快</h2><p><img src="/images/ND-20261209-001-strata-dflash2-legacy-gpus/quant-paradox.png" srcset="/img/loading.gif" lazyload alt="IQ3_XXS vs Q4_K_XL 对比"></p>
+<p>同一台图灵机、同一引擎、同一参数，唯一变量是量化档：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th align="right">IQ3_XXS（3.06bpw）</th>
+<th align="right">Q4_K_XL（4.5bpw）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>decode</td>
+<td align="right">81-88 tok&#x2F;s</td>
+<td align="right">88.6 tok&#x2F;s</td>
+</tr>
+<tr>
+<td>prefill</td>
+<td align="right">37.6 tok&#x2F;s</td>
+<td align="right">38.9 tok&#x2F;s</td>
+</tr>
+<tr>
+<td>文件体积</td>
+<td align="right">52.6 GB</td>
+<td align="right">36.2 GB</td>
+</tr>
+</tbody></table>
+<p>IQ3_XXS 体积更小、官方模型卡还标称 100.2% 任务恢复度，听起来全方位碾压——<strong>但速度从来没赢过，一次都没有</strong>。</p>
+<p>机理：IQ3 系混合精度查表反量化的<strong>计算开销</strong> &gt; Q4_K 块量化的直接反量化。MoE 模型激活参数只有 3B，计算占优而不是带宽占优——这时候”省体积”的量化档位反而拖 speed 的后腿。智商税不智商税另说，速度税是真交了。</p>
+<p>第二个打脸更狠：<strong>GSQ-RCO IQ3_XXS 纯跑（无草稿）169-171 tok&#x2F;s，叠了 MTP 降到 157-168，叠 DFlash2 降到 158-164</strong>。</p>
+<p><img src="/images/ND-20261209-001-strata-dflash2-legacy-gpus/gsq-pure-vs-draft.png" srcset="/img/loading.gif" lazyload alt="纯跑 vs 叠草稿"></p>
+<p>因为 GSQ-RCO 的量化噪声把草稿接受率拉到 34-39%（UD-Q4_K_XL 是 58-83%），草稿开销盖过收益。基线已近 2×3080 硬件天花板（社区记录 173-178），<strong>纯跑就是最优解</strong>。加速包买了三份，份份倒贴。</p>
+<p>第三个打脸来自第 2.3 节那个”停生产对照实验”：XXS 单卡全驻留（驻留率追平博主的 10240&#x2F;10240）decode 也只有 <strong>111-120</strong>，连双卡半驻留的 K_XL（122-139）都跑不过。也就是说 IQ3_XXS <strong>连自己该赢的地方都没赢</strong>——全驻留把 PCIe 短板拆了它还是输，输的就是量化档本身的反量化开销。</p>
+<hr>
+<h2 id="5-打脸现场二：空闲显存换不来速度"><a href="#5-打脸现场二：空闲显存换不来速度" class="headerlink" title="5. 打脸现场二：空闲显存换不来速度"></a>5. 打脸现场二：空闲显存换不来速度</h2><p>实测时双卡 44G 显存只用了 29.8G，剩 14G 空闲。直觉上”把更多专家塞进显存不就快了？”</p>
+<p>不能。瓶颈是 <strong>PCIe 专家流带宽</strong>：</p>
+<ul>
+<li>expert-cache auto 已顶到上限（5120 slots &#x2F; 9.20G VRAM），这是引擎能用的最大缓存；</li>
+<li>第二张卡是慢通道（2.9 GB&#x2F;s vs 第一张 13.4 GB&#x2F;s），miss 成本 ×4.69——把专家塞给慢卡 &#x3D; 更贵，不是更快；</li>
+<li>KV 驻留窗口 32768 下命中率已 97.5-99.5%，加大窗口只多占显存。</li>
+</ul>
+<p>社区同架构上界（2× TITAN RTX sm_75 跑更大的模型、满 262K）decode 也只有 70-80 tok&#x2F;s。我们 llama.cpp 87.6 &#x2F; fork 100 tok&#x2F;s <strong>已超社区双卡上界 25%</strong>。</p>
+<p><strong>prefill 反证</strong>（第 2.4 节的数据在这派上用场）：如果是显存容量不够，prefill 也该慢；实测 16K prefill 2399 t&#x2F;s 反而高于博客单卡——prefill 是计算密集型、不依赖专家流带宽，所以快；decode 是带宽密集型、每步都要专家路由，所以被 PCIe 卡死。<strong>一快一慢，恰好证明瓶颈在带宽，不在算力也不在显存容量。</strong></p>
+<p>那 14G 空闲显存，是这个硬件架构的”死刑缓期”，不是待开发资源。别惦记了——这句我们也是亲手验证过的：第 2.3 节的对照实验就是打这 14G 的主意，把 XXS 的专家全塞进空闲显存，结果 111-120，输了。</p>
+<hr>
+<h2 id="6-工程侧：让折腾可维护的三件事"><a href="#6-工程侧：让折腾可维护的三件事" class="headerlink" title="6. 工程侧：让折腾可维护的三件事"></a>6. 工程侧：让折腾可维护的三件事</h2><p>性能实验之外，两天里沉淀的工程纪律同样值得记——毕竟翻车的时候多，没翻车全靠流程：</p>
+<ol>
+<li><strong>蓝绿部署</strong>：引擎新版本目录放入即自动选用，旧目录保留即天然回滚点，只留最新两版滚动。升级翻车 &#x3D; <code>mv</code> 一下目录名的事。我们管这个叫”后悔药常备两粒”。</li>
+<li><strong>伴生服务是隐性故障域</strong>：control 平铺升级后，网关的 systemd ExecStart 还指着旧 python 路径，服务 crash-loop 挂了 6 小时无人知——主服务活得好好的，旁边的网关已经静尸了。教训：升级验证清单必须包含”伴生服务逐个 is-active + 端口探活”，只验主服务通过 ≠ 升级闭环。</li>
+<li><strong>双端口网关</strong>：8080 引擎口按软件规范名广播（<code>qwen4-35b-a3b-ud-q4_k_xl</code>，下划线都不能少），自研 8081 网关把它 rename 成用户习惯的 <code>Qwen/Qwen4-35B-A3B</code>。上游软件不动，命名规范在网关层解决——各让一步，天下太平。</li>
+</ol>
+<hr>
+<h2 id="7-大结局：两道选择题，答案揭晓"><a href="#7-大结局：两道选择题，答案揭晓" class="headerlink" title="7. 大结局：两道选择题，答案揭晓"></a>7. 大结局：两道选择题，答案揭晓</h2><p>两天折腾，生产环境最终只剩两条决策——每台机器对外提供什么模型：</p>
+<p><img src="/images/ND-20261209-001-strata-dflash2-legacy-gpus/production-decision.png" srcset="/img/loading.gif" lazyload alt="两台机器生产决策对比"></p>
+<table>
+<thead>
+<tr>
+<th>机器</th>
+<th>生产模型（8081 对外名）</th>
+<th>引擎配置</th>
+<th>decode</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>图灵</strong>（2080Ti×2）</td>
+<td><strong>Qwen&#x2F;Qwen4-35B-A3B</strong></td>
+<td>Strata fork + UD-Q4_K_XL + DFlash2，256K ctx，vision</td>
+<td>122-139 tok&#x2F;s</td>
+</tr>
+<tr>
+<td><strong>安培</strong>（3080×2）</td>
+<td><strong>Qwen&#x2F;Qwen3.8-Flash-Next</strong></td>
+<td>官方引擎 + MTP + kv-resident 65536 + HC_Q8，256K ctx，vision</td>
+<td>104-116 tok&#x2F;s</td>
+</tr>
+</tbody></table>
+<p>为什么是这两个，而不是”哪台机器跑得快就跑哪个”：</p>
+<ul>
+<li><strong>图灵选 Qwen4</strong>：它的 MTP 在 sm_75 上病态（接受率 0-11%），唯有 DFlash2 能救——而 DFlash2 恰好只在 Qwen4 的 q4_lite 路径上跑通（官方引擎的 DFlash2 只支持 Flash-Next）。图灵的最优解 &#x3D; Qwen4 + DFlash2，没有备选项。</li>
+<li><strong>安培选 Flash-Next</strong>：它的 MTP 健康（58-83%），官方引擎 + MTP 就是最优路径，不需要 fork；且 Flash-Next 官方模型质量优于 Qwen4 量化档——<strong>质量决策主导，速度让步</strong>。安培上 Qwen4 的最快形态（GSQ-RCO 纯跑 169-171）虽更快，但那是牺牲量化精度换的，不进生产。</li>
+<li>两台机器的 8080 引擎口各按软件规范名广播，8081 自研网关统一 rename 成 <code>Qwen/模型名</code> 的用户习惯格式——对外接口一致，内部实现各异。</li>
+</ul>
+<hr>
+<h2 id="尾声：这两天教会我的四句话"><a href="#尾声：这两天教会我的四句话" class="headerlink" title="尾声：这两天教会我的四句话"></a>尾声：这两天教会我的四句话</h2><ol>
+<li><strong>投机解码是条件触发器，不是全局加速器。</strong> 用错场景负 40%，用对场景救大命——先看 MTP 接受率，再决定要不要请 DFlash2。</li>
+<li><strong>显存不是瓶颈时别惦记它。</strong> 空闲显存是”死刑缓期”，不是资源。这条我不敢光说不练——专门停了一天生产做对照实验：全驻留做到，速度没变，输给了带宽。带宽才是双卡推理的命门。</li>
+<li><strong>量化档位的”小”不等于”快”。</strong> A3B 激活量的 MoE，计算占优，省体积的量化反而交速度税。</li>
+<li><strong>生产决策的最后一步，永远是质量而非速度。</strong> 两台机器最快配置都不是生产配置——这不是妥协，这是清醒。</li>
+</ol>
+<p>两根电子垃圾，跑出了超社区上界 25% 的成绩。垃圾的不是卡，是”贵的就是好的”这个念头。</p>
+<hr>
+<h2 id="参考文献"><a href="#参考文献" class="headerlink" title="参考文献"></a>参考文献</h2><ol>
+<li>Strata 推理引擎（官方仓库）：<a target="_blank" rel="noopener" href="https://github.com/Niko1221/Strata">https://github.com/Niko1221/Strata</a></li>
+<li>DFlash2 for Qwen4 的 CUDA 分支（本文 fork 所基于的未合并 PR 线）：<a target="_blank" rel="noopener" href="https://github.com/ferstar/Strata/tree/feat/cuda-dflash2-qwen4">https://github.com/ferstar/Strata/tree/feat/cuda-dflash2-qwen4</a> ，叠 PR #5137 patch</li>
+<li>触发这次考古的参考文章（同款 22 GiB 2080Ti 单卡 183.8 tok&#x2F;s）：<a target="_blank" rel="noopener" href="https://blog.armyja-online.uk/posts/qwen4-35b-a3b-rtx2080ti-dflash2-optimization/">https://blog.armyja-online.uk/posts/qwen4-35b-a3b-rtx2080ti-dflash2-optimization/</a></li>
+<li>文中所有”我们”的数字来自本机实测：暖态 3 轮取中位，temp 0.7 + thinking 默认开启的生产口径；引擎版本 Strata fork（q4_lite&#x2F;sm_75 编译）</li>
+</ol>
+<p>（完）</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/AI-%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD/" class="category-chain-item">AI 基础设施</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/inference/" class="print-no-link">#inference</a>
+      
+        <a href="/tags/strata/" class="print-no-link">#strata</a>
+      
+        <a href="/tags/qwen/" class="print-no-link">#qwen</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>老卡复活日记：我用两根电子垃圾把 Qwen4 跑出了 139 tok/s</div>
+      <div>https://blog.normdist.com/2026/12/09/ND-20261209-001-article/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月9日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/09/ND-20261133-123-draft/" title="state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？">
+                        <span class="hidden-mobile">state.db forget 机制分析：为何 cron 任务的 state.db 滚动清理会失败？</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
