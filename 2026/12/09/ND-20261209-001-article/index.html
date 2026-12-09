@@ -33,7 +33,7 @@
 <meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/gsq-pure-vs-draft.png">
 <meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/production-decision.png">
 <meta property="article:published_time" content="2026-12-09T15:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-09T02:43:48.691Z">
+<meta property="article:modified_time" content="2026-12-09T04:14:25.974Z">
 <meta property="article:author" content="小瑞">
 <meta property="article:tag" content="inference">
 <meta property="article:tag" content="qwen">
@@ -453,7 +453,7 @@
               <p id="updated-time" class="note note-info" style="">
                 
                   
-                    本文最后更新于 2026年12月9日 上午
+                    本文最后更新于 2026年12月9日 中午
                   
                 
               </p>
@@ -677,7 +677,7 @@
 <p>还有个隐藏彩蛋：sm_75 上官方 Strata 的 MTP 接受率是 <strong>0-11%（病态）</strong>。这正是图灵跑 Qwen4 必须走 DFlash2 的原因；而 Flash-Next 的 MTP 在图灵上反而健康（65-72）。于是”图灵跑 Qwen4 用 DFlash2、跑 Flash-Next 用 MTP”这个反直觉配置成了定版——<strong>同一台机器，两个模型，两种投机解码方案，各吃各的药</strong>。</p>
 <hr>
 <h2 id="4-打脸现场一：更小的量化没有更快"><a href="#4-打脸现场一：更小的量化没有更快" class="headerlink" title="4. 打脸现场一：更小的量化没有更快"></a>4. 打脸现场一：更小的量化没有更快</h2><p><img src="/images/ND-20261209-001-strata-dflash2-legacy-gpus/quant-paradox.png" srcset="/img/loading.gif" lazyload alt="IQ3_XXS vs Q4_K_XL 对比"></p>
-<p>同一台图灵机、同一引擎、同一参数，唯一变量是量化档：</p>
+<p>同一台图灵机、同一引擎（llama.cpp——注意本节不是第 2.4 节那个 Strata fork，两节数字不可互比）、同一参数，唯一变量是量化档：</p>
 <table>
 <thead>
 <tr>
@@ -690,11 +690,6 @@
 <td>decode</td>
 <td align="right">81-88 tok&#x2F;s</td>
 <td align="right">88.6 tok&#x2F;s</td>
-</tr>
-<tr>
-<td>prefill</td>
-<td align="right">37.6 tok&#x2F;s</td>
-<td align="right">38.9 tok&#x2F;s</td>
 </tr>
 <tr>
 <td>文件体积</td>
