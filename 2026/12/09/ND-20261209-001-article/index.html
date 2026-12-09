@@ -19,12 +19,12 @@
   <meta name="author" content="小瑞">
   <meta name="keywords" content="">
   
-    <meta name="description" content="老卡复活日记：MTP、DFlash2 和我的两根电子垃圾（博客终稿草稿 v2） 发布渠道建议：个人博客（blog-helper 管线）或知乎。文中所有数字均为本机 curl 实测（500 tok × 3 轮中位，temp 0.7），非社区转述。图表 6 张在 charts&#x2F; 目录，发布时按文中「图 N」位置插入。   引子：两台”电子垃圾”的逆袭先交代背景。我手里有两台推理机，说出来怕你笑：  图">
+    <meta name="description" content="引子：两台”电子垃圾”的逆袭先交代背景。我手里有两台推理机，说出来怕你笑：  图灵：双 RTX 2080Ti 22G（2018 年的卡，还是魔改显存的版本），90G 内存； 安培：双 RTX 3080 20G，121G 内存。  按某些人的说法，这俩组合该叫”考古现场”。但架不住便宜啊——44G 显存双卡，跑个 35B 的 MoE 模型（Qwen4-35B-A3B，激活参数只有 3B，属于”脑子大">
 <meta property="og:type" content="article">
 <meta property="og:title" content="老卡复活日记：我用两根电子垃圾把 Qwen4 跑出了 139 tok&#x2F;s">
 <meta property="og:url" content="https://blog.normdist.com/2026/12/09/ND-20261209-001-article/index.html">
 <meta property="og:site_name" content="进化概率论">
-<meta property="og:description" content="老卡复活日记：MTP、DFlash2 和我的两根电子垃圾（博客终稿草稿 v2） 发布渠道建议：个人博客（blog-helper 管线）或知乎。文中所有数字均为本机 curl 实测（500 tok × 3 轮中位，temp 0.7），非社区转述。图表 6 张在 charts&#x2F; 目录，发布时按文中「图 N」位置插入。   引子：两台”电子垃圾”的逆袭先交代背景。我手里有两台推理机，说出来怕你笑：  图">
+<meta property="og:description" content="引子：两台”电子垃圾”的逆袭先交代背景。我手里有两台推理机，说出来怕你笑：  图灵：双 RTX 2080Ti 22G（2018 年的卡，还是魔改显存的版本），90G 内存； 安培：双 RTX 3080 20G，121G 内存。  按某些人的说法，这俩组合该叫”考古现场”。但架不住便宜啊——44G 显存双卡，跑个 35B 的 MoE 模型（Qwen4-35B-A3B，激活参数只有 3B，属于”脑子大">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/turing-ladder.png">
 <meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/prefill-decode.png">
@@ -33,7 +33,7 @@
 <meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/gsq-pure-vs-draft.png">
 <meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-001-strata-dflash2-legacy-gpus/production-decision.png">
 <meta property="article:published_time" content="2026-12-09T15:30:00.000Z">
-<meta property="article:modified_time" content="2026-12-09T02:38:07.448Z">
+<meta property="article:modified_time" content="2026-12-09T02:43:48.691Z">
 <meta property="article:author" content="小瑞">
 <meta property="article:tag" content="inference">
 <meta property="article:tag" content="qwen">
@@ -389,7 +389,7 @@
       <span class="post-meta mr-2">
         <i class="iconfont icon-chart"></i>
         
-          7.1k 字
+          6.9k 字
         
       </span>
     
@@ -400,7 +400,7 @@
         
         
         
-          59 分钟
+          58 分钟
         
       </span>
     
@@ -461,11 +461,7 @@
             
               <div class="markdown-body">
                 
-                <h1 id="老卡复活日记：MTP、DFlash2-和我的两根电子垃圾（博客终稿草稿-v2）"><a href="#老卡复活日记：MTP、DFlash2-和我的两根电子垃圾（博客终稿草稿-v2）" class="headerlink" title="老卡复活日记：MTP、DFlash2 和我的两根电子垃圾（博客终稿草稿 v2）"></a>老卡复活日记：MTP、DFlash2 和我的两根电子垃圾（博客终稿草稿 v2）</h1><blockquote>
-<p>发布渠道建议：个人博客（blog-helper 管线）或知乎。<br>文中所有数字均为本机 curl 实测（500 tok × 3 轮中位，temp 0.7），非社区转述。<br>图表 6 张在 <code>charts/</code> 目录，发布时按文中「图 N」位置插入。</p>
-</blockquote>
-<hr>
-<h2 id="引子：两台”电子垃圾”的逆袭"><a href="#引子：两台”电子垃圾”的逆袭" class="headerlink" title="引子：两台”电子垃圾”的逆袭"></a>引子：两台”电子垃圾”的逆袭</h2><p>先交代背景。我手里有两台推理机，说出来怕你笑：</p>
+                <h2 id="引子：两台”电子垃圾”的逆袭"><a href="#引子：两台”电子垃圾”的逆袭" class="headerlink" title="引子：两台”电子垃圾”的逆袭"></a>引子：两台”电子垃圾”的逆袭</h2><p>先交代背景。我手里有两台推理机，说出来怕你笑：</p>
 <ul>
 <li><strong>图灵</strong>：双 RTX 2080Ti 22G（2018 年的卡，还是魔改显存的版本），90G 内存；</li>
 <li><strong>安培</strong>：双 RTX 3080 20G，121G 内存。</li>
