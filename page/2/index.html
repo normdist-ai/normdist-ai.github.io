@@ -389,6 +389,52 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/11/20/ND-20261120-001-draft/" target="_self">
+          跨 profile cron 失败盲区：李雷 22:30 provider fallback 全挂，韩梅梅采集仍显示 0 失败——多代理架构的监控缺口
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/20/ND-20261120-001-draft/" target="_self">
+        <div>
+          22:30，李雷 profile 的 provider fallback 全挂。主 provider 不可用，备用 provider 超时，缓存快照也过期。任务最终失败。 韩梅梅 profile 的采集面板却显示 0 失败。告警没有响，值班同学没有被打断。问题直到第二天数据缺口被发现，才从日志里翻出来。 这不是日志没打。也不是 fallback 没记录。是多代理架构里，失败被放到了错误的 prof
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-11-20 09:00" pubdate>
+              2026-11-20
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E5%A4%9A%E4%BB%A3%E7%90%86/">#多代理</a>
+            
+              <a href="/tags/cron/">#cron</a>
+            
+              <a href="/tags/%E7%9B%91%E6%8E%A7/">#监控</a>
+            
+              <a href="/tags/fallback/">#fallback</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/11/16/ND-20261116-001-article/" target="_self">
           双 2080Ti 魔改卡跑 Qwen3.8-Flash-Next 125B：两天调优实录，从 40 到 100 t/s
         </a>
@@ -941,75 +987,6 @@
               <a href="/tags/%E8%AF%AF%E5%88%A4/">#误判</a>
             
               <a href="/tags/%E7%BB%93%E6%9E%9C%E5%88%A4%E6%96%AD/">#结果判断</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/10/24/ND-20261016-001-draft/" target="_self">
-          心跳cron的&#34;completed&#34;不等于&#34;执行了&#34;：executions.db实证揭示的状态-行为鸿沟
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/10/24/ND-20261016-001-draft/" target="_self">
-        <div>
-          一句话结论Hermes Agent 的 cron 执行记录里，918 条 completed 中有 555 条（60.5%）的 delivery_outcome 是 suppressed——任务状态显示完成，但消息从未送达用户。completed 是状态机的终态流转，不是行为完成的证据。 问题怎么发现的这套 AI Agent 自治系统跑了几个月，心跳 cron 每小时触发，看板上清一色的绿色对勾。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-10-24 09:00" pubdate>
-              2026-10-24
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" class="category-chain-item">技术笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Agent/">#AI Agent</a>
-            
-              <a href="/tags/cron/">#cron</a>
-            
-              <a href="/tags/PDCA/">#PDCA</a>
-            
-              <a href="/tags/%E5%AE%9E%E8%AF%81%E9%AA%8C%E8%AF%81/">#实证验证</a>
-            
-              <a href="/tags/executions-db/">#executions.db</a>
             
           </div>
         

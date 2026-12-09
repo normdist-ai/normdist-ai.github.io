@@ -389,6 +389,71 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/08/29/ND-20260829-001-param-grid-search-mdd-sharpe-risk-scoring/" target="_self">
+          param_grid_search 补全回撤/Sharpe 指标：从&#34;胜率游戏&#34;到完整风险评估
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/08/29/ND-20260829-001-param-grid-search-mdd-sharpe-risk-scoring/" target="_self">
+        <div>
+          我曾经只看胜率做网格搜索，挑出一组胜率 78% 的参数，上线后当天回撤 15%。后来才明白：胜率高不等于抗跌强，最大回撤和 Sharpe 才是参数搜索真正的底线。 下面用纯 pandas 写一版 param_grid_search，把这两个指标塞进评分函数。 只按胜率排序，错在哪胜率只是赢利交易占总交易的比例，它完全不说输的时候有多狠。 做 100 笔交易，赢 70 笔每笔赚 1 元，输 30 笔
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-08-29 09:00" pubdate>
+              2026-08-29
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/" class="category-chain-item">量化交易</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
+            
+              <a href="/tags/%E7%BD%91%E6%A0%BC%E6%90%9C%E7%B4%A2/">#网格搜索</a>
+            
+              <a href="/tags/%E9%A3%8E%E9%99%A9%E7%AE%A1%E7%90%86/">#风险管理</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/08/28/ND-20260828-001-601318-selling-score-drop/" target="_self">
           601318 卖出策略得分骤降 21.8 分：市场结构变化还是数据降级失真？得分制与胜率制的矛盾
         </a>
@@ -938,71 +1003,6 @@
               <a href="/tags/cron/">#cron</a>
             
               <a href="/tags/RateLimit/">#RateLimit</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/08/12/ND-20260812-003-selector-alternation-deadlock/" target="_self">
-          回测策略 selector 交替逻辑设计：防止信号死锁的代码模式
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/08/12/ND-20260812-003-selector-alternation-deadlock/" target="_self">
-        <div>
-          我的回测引擎里有一个隐蔽的 bug，藏了三个月才被发现：RSI、布林带、肯特纳通道三个策略，每个都只产生了第一次买入信号，之后再也没卖过。 回测报告显示”100% 胜率、单笔交易”，看起来完美——实际上是信号死了。 根因是一行 copy-paste：卖出分支里把 in_buy 设成了 True，本该是 False。结果卖出后买入锁一直挂着，下一个买入信号永远被”已持仓”挡住，整条信号链断裂。这不是
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-08-12 11:00" pubdate>
-              2026-08-12
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/" class="category-chain-item">量化交易</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/%E5%9B%9E%E6%B5%8B/">#回测</a>
-            
-              <a href="/tags/%E7%8A%B6%E6%80%81%E6%9C%BA/">#状态机</a>
-            
-              <a href="/tags/%E4%BF%A1%E5%8F%B7%E6%AD%BB%E9%94%81/">#信号死锁</a>
             
           </div>
         
