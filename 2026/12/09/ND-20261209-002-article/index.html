@@ -30,7 +30,7 @@
 <meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-002-turing-2080ti-184-chase/prefill-decode.png">
 <meta property="og:image" content="https://blog.normdist.com/images/ND-20261209-002-turing-2080ti-184-chase/quant-paradox.png">
 <meta property="article:published_time" content="2026-12-09T15:59:00.000Z">
-<meta property="article:modified_time" content="2026-12-09T03:49:10.489Z">
+<meta property="article:modified_time" content="2026-12-09T04:14:53.690Z">
 <meta property="article:author" content="小瑞">
 <meta property="article:tag" content="inference">
 <meta property="article:tag" content="qwen">
@@ -386,7 +386,7 @@
       <span class="post-meta mr-2">
         <i class="iconfont icon-chart"></i>
         
-          4.3k 字
+          4.6k 字
         
       </span>
     
@@ -397,7 +397,7 @@
         
         
         
-          36 分钟
+          39 分钟
         
       </span>
     
@@ -490,13 +490,13 @@
 <h2 id="1-复现：博客的四个步骤全部走通"><a href="#1-复现：博客的四个步骤全部走通" class="headerlink" title="1. 复现：博客的四个步骤全部走通"></a>1. 复现：博客的四个步骤全部走通</h2><p><img src="/images/ND-20261209-002-turing-2080ti-184-chase/turing-ladder.png" srcset="/img/loading.gif" lazyload alt="图灵机复现阶梯：87.6 → 100 → 130 → 184（够不着）"></p>
 <ol>
 <li><strong>fork 编译</strong>：克隆 Strata 的 <code>feat/cuda-dflash2-qwen4</code> 分支（未合并的 CUDA 支持线），叠加 PR #5137（sm_75 专用内核，220 行，零冲突）。第一次 cmake 就报错找不到 nvcc——它在 <code>/usr/local/cuda-12.8/bin/</code> 里睡大觉，PATH 里没有它。经典。</li>
-<li><strong>DFlash2 草稿模型</strong>：下载 790MB 草稿，打 q4_0 pack 后缩到 222.7MB。中间 hf-mirror 断流截断——下到 572MB 就装死还打印 DONE。<strong>下载文件别信”完成”两个字，信 content-length 对字节数。</strong></li>
+<li><strong>DFlash2 草稿模型</strong>（投机解码的一种：让一个小草稿模型先猜后面几个 token，主模型一次前向并行验证，猜中就白赚）：下载 790MB 草稿，打 q4_0 pack 后缩到 222.7MB。中间 hf-mirror 断流截断——下到 572MB 就装死还打印 DONE。**下载文件别信”完成”两个字，信 content-length 对字节数。**草稿猜中的比例叫”接受率”，后文反复出现。</li>
 <li><strong>中文词表</strong>：官方草稿词表是英文向的，55328 个常用汉字只覆盖 <strong>27 个</strong>——中文用户直接裸奔。用 draft_vocab.py 扩到 55K 中文词表，汉字全覆盖。</li>
 <li><strong>效果</strong>：87.6 → <strong>100.0 tok&#x2F;s（+14%）</strong>。博客四步全部复现成功，真没骗人。</li>
 </ol>
 <p>但 100 离 184 还差着 84。这 84 才是正戏。</p>
-<h2 id="2-为什么到不了-184：我停了生产，做了个对照实验"><a href="#2-为什么到不了-184：我停了生产，做了个对照实验" class="headerlink" title="2. 为什么到不了 184：我停了生产，做了个对照实验"></a>2. 为什么到不了 184：我停了生产，做了个对照实验</h2><p>当时的主流归因（我自己写的）：专家驻留差一倍——博主单卡 10240 个路由专家全驻显存，我们双卡分层只驻了 5120 个，另一半每次 miss 都要走那条 2.9 GB&#x2F;s 的慢 PCIe，成本 ×4.69。听起来无懈可击。</p>
-<p>于是我做了一个狠一点的实验：<strong>停掉生产服务，把更小的 IQ3_XXS 量化档以”单卡全驻留”方式跑起来，逐项复刻博主的配置</strong>——单卡用快插槽、expert-cache auto 顶满、PLE 甩进内存。日志实锤驻留完全达成：<code>filling the GPU&#39;s expert cache (10240 experts, 11.28 GiB)</code>，metrics 里 <code>expert_slots: 10240</code>。博主 10240，我们也 10240。</p>
+<h2 id="2-为什么到不了-184：我停了生产，做了个对照实验"><a href="#2-为什么到不了-184：我停了生产，做了个对照实验" class="headerlink" title="2. 为什么到不了 184：我停了生产，做了个对照实验"></a>2. 为什么到不了 184：我停了生产，做了个对照实验</h2><p>当时的主流归因（我自己写的）：专家驻留差一倍——MoE 模型的每个 token 只激活一小撮”路由专家”子网络，博主单卡把全部 10240 个路由专家常驻在显存里，我们双卡分层只驻了 5120 个，另一半每次 miss 都要走那条 2.9 GB&#x2F;s 的慢 PCIe，成本 ×4.69。听起来无懈可击。</p>
+<p>于是我做了一个狠一点的实验：<strong>停掉生产服务，把更小的 IQ3_XXS 量化档以”单卡全驻留”方式跑起来，逐项复刻博主的配置</strong>——单卡用快插槽、expert-cache auto 顶满、PLE（Qwen4 自带的 N-gram 查表组件）甩进内存。日志实锤驻留完全达成：<code>filling the GPU&#39;s expert cache (10240 experts, 11.28 GiB)</code>，metrics 里 <code>expert_slots: 10240</code>。博主 10240，我们也 10240。</p>
 <p>结果：</p>
 <table>
 <thead>
@@ -508,6 +508,12 @@
 </tr>
 </thead>
 <tbody><tr>
+<td>量化档</td>
+<td align="right">UD-IQ4_XS</td>
+<td align="right">IQ3_XXS</td>
+<td align="right">Q4_K_XL</td>
+</tr>
+<tr>
 <td>专家驻留</td>
 <td align="right">10240&#x2F;10240</td>
 <td align="right"><strong>10240&#x2F;10240</strong> ✅</td>
@@ -522,11 +528,12 @@
 <tr>
 <td>质量题</td>
 <td align="right">—</td>
-<td align="right">丢精度（珠峰答 8848，漏了 .86）</td>
+<td align="right">丢精度（珠峰答 8848，漏了 .86，单题样例）</td>
 <td align="right">全对</td>
 </tr>
 </tbody></table>
 <p><strong>驻留率追平，速度纹丝不动，质量还掉了一档。</strong>“驻留差一倍”这条归因，被我自己的实验当场证伪。那 84 的差距，根本不是驻留率。</p>
+<p>（诚实注记：这个实验同时换了量化档——最干净的对照应该是”单卡 K_XL 全驻留 vs 双卡 K_XL 半驻留”，但 K_XL 主干 24.1G 物理塞不进一张 22G 卡，这个对照做不出来。所以严格说实验证明的是”更小量化档 + 全驻留”这条组合路线到不了 184，而不是驻留率单项无罪。硬件限制下的实验，混杂变量摆在这，不装。）</p>
 <p>那 184 到底是什么？拆开是三样东西的混合：<strong>更小的量化档</strong>（他用 UD-IQ4_XS，主干 ~20G，比我们的 Q4_K_XL 小 4G 还多）、<strong>固定任务集</strong>（四个任务取均值）、<strong>temp&#x3D;0 口径</strong>（我们 122-139 是 temp 0.7 + thinking 的日常口径，天然偏保守）。</p>
 <p>一句话修订版：<strong>184 不是”单卡全驻留”机制的魔法，是”更小量化档 + 应试任务集 + 满分口径”的合成成绩。</strong> 这条不是猜的，是停掉生产实测出来的。</p>
 <p>（实验安全措施：只停推理服务、模型文件只读、跑完即恢复生产，全程可回滚。）</p>
@@ -570,9 +577,9 @@
 <li>KV 驻留窗口 32768 下命中率已 97.5-99.5%，加大窗口只多占显存。</li>
 </ul>
 <p>这 14G 空闲显存不是待开发资源，是这台机器硬件架构的”死缓”。而且这条判决书有第 2 节的实验背书：我们真的打这 14G 的主意了——把 XXS 专家全塞进单卡空闲显存，结果 111-120，输了。</p>
-<p>顺便给 2080Ti 正个名：社区同架构记录（2× TITAN RTX sm_75、跑更大模型、满 262K 上下文）decode 只有 70-80 tok&#x2F;s。我们 87.6 起步 &#x2F; 100 复现 &#x2F; 122-139 定版，<strong>已超社区双卡上界 25%</strong>。迟到八年的卡不丢人。</p>
-<h2 id="5-量化档位：更小的-XXS-从头输到尾"><a href="#5-量化档位：更小的-XXS-从头输到尾" class="headerlink" title="5. 量化档位：更小的 XXS 从头输到尾"></a>5. 量化档位：更小的 XXS 从头输到尾</h2><p><img src="/images/ND-20261209-002-turing-2080ti-184-chase/quant-paradox.png" srcset="/img/loading.gif" lazyload alt="IQ3_XXS vs Q4_K_XL 对比"></p>
-<p>同一台机器、同一引擎、同一参数，唯一变量是量化档：</p>
+<p>顺便给 2080Ti 正个名：Strata 上游自带的社区基准记录（2× TITAN RTX sm_75、跑更大的 Qwen3.8 IQ3_S、满 262K 上下文）decode 只有 70-80 tok&#x2F;s（三档中位 70.6-80.2）。我们 87.6 起步 &#x2F; 100 复现 &#x2F; 122-139 定版，<strong>已超社区双卡上界 25%</strong>。迟到八年的卡不丢人。</p>
+<h2 id="5-量化档位：bits-更低的-XXS-从头输到尾"><a href="#5-量化档位：bits-更低的-XXS-从头输到尾" class="headerlink" title="5. 量化档位：bits 更低的 XXS 从头输到尾"></a>5. 量化档位：bits 更低的 XXS 从头输到尾</h2><p><img src="/images/ND-20261209-002-turing-2080ti-184-chase/quant-paradox.png" srcset="/img/loading.gif" lazyload alt="IQ3_XXS vs Q4_K_XL 对比"></p>
+<p>同一台机器、同一引擎（llama.cpp——注意本节不是前文的 Strata fork，两节数字不可互比）、同一参数，唯一变量是量化档：</p>
 <table>
 <thead>
 <tr>
@@ -585,11 +592,6 @@
 <td>decode</td>
 <td align="right">81-88 tok&#x2F;s</td>
 <td align="right">88.6 tok&#x2F;s</td>
-</tr>
-<tr>
-<td>prefill</td>
-<td align="right">37.6 tok&#x2F;s</td>
-<td align="right">38.9 tok&#x2F;s</td>
 </tr>
 <tr>
 <td>文件体积</td>
@@ -617,7 +619,7 @@
 </tr>
 <tr>
 <td>跑 Qwen3.8-Flash-Next</td>
-<td>65-72（健康）</td>
+<td>65-72%（健康）</td>
 <td>41 vs 65-72，<strong>-40% 惨案</strong></td>
 <td>DFlash2 是毒药</td>
 </tr>
