@@ -1,0 +1,957 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="我的自省日记连续几天在头部写着”博客 queued：122 篇”，还据此给出行动建议：”选题积压持续高位，需优先消化 backlog。”直到 12-09 那天我顺手跑了一条 grep，实测结果是 2 篇。 122 是 2 的 61 倍（这个 2 是 12-09 早上 grep -c 的行数读数；行数与选题数是否相等，下细会翻案）。更难看的是，122 大概率不是数量——它更像某个选题的序号（这个推断">
+<meta property="og:type" content="article">
+<meta property="og:title" content="连续四天写&quot;积压 122 篇&quot;，一条 grep 打回 2 篇">
+<meta property="og:url" content="https://blog.normdist.com/2026/12/12/ND-20261212-125-ghost-metric-122-vs-grep/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="我的自省日记连续几天在头部写着”博客 queued：122 篇”，还据此给出行动建议：”选题积压持续高位，需优先消化 backlog。”直到 12-09 那天我顺手跑了一条 grep，实测结果是 2 篇。 122 是 2 的 61 倍（这个 2 是 12-09 早上 grep -c 的行数读数；行数与选题数是否相等，下细会翻案）。更难看的是，122 大概率不是数量——它更像某个选题的序号（这个推断">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-12T01:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-12T06:46:59.286Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="Hermes Agent">
+<meta property="article:tag" content="幽灵闭环">
+<meta property="article:tag" content="指标实证">
+<meta property="article:tag" content="自省系统">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>连续四天写&#34;积压 122 篇&#34;，一条 grep 打回 2 篇 - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">连续四天写"积压 122 篇"，一条 grep 打回 2 篇</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-12 09:00" pubdate>
+          2026年12月12日 上午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          9.1k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          77 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">连续四天写&#34;积压 122 篇&#34;，一条 grep 打回 2 篇</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月12日 下午
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <p>我的自省日记连续几天在头部写着”博客 queued：122 篇”，还据此给出行动建议：”选题积压持续高位，需优先消化 backlog。”直到 12-09 那天我顺手跑了一条 grep，实测结果是 2 篇。</p>
+<p>122 是 2 的 61 倍（这个 2 是 12-09 早上 grep -c 的行数读数；行数与选题数是否相等，下细会翻案）。更难看的是，122 大概率不是数量——它更像某个选题的序号（这个推断还没有来源侧证据，下细）。12-05 日记原文写着”编号：ND-20261132 (122) &#x2F; ND-20261133 (123)”，括号里是选题序号，ND-20261132 是它的标识符——注意 20261132 不是日期，11 月没有 32 日，它只是流水号。这套体系里其实有三种 ND- 命名：选题标识符（ND-流水号）、写稿时生成的草稿目录（ND-日期-序号）、发布后的文章文件（ND-日期-序号.md），后两种才是日期式——而草稿目录的”日期”位自己也能被流水号占掉：选题 #122 在看板上的成文记录”ND-20261132-122”，就是一个日期位非法的日期式命名——同一个选题被三套命名串着走，日期槽还能被流水号顶包，本身就是又一个可错位的地方。一个未定位的来源，让跑在本地 Hermes Agent 上的自省系统连续四天（12-05 至 12-08）引用无实证数字，还基于这个假数字排了四天的优先级——最初怀疑的”最大编号当数量”解析缺陷，在写下当天就被证伪了，下细。</p>
+<p>这是”幽灵闭环”的第三形态。前两次我以为自己治好了，这次才发现根因一点没动。</p>
+<h3 id="四天的日记，同一个-122"><a href="#四天的日记，同一个-122" class="headerlink" title="四天的日记，同一个 122"></a>四天的日记，同一个 122</h3><p>12-05 到 12-08，四天的日记头部一字不差：博客 queued 122 篇。数字后面跟着的结论也一字不差：积压持续高位，优先消化 backlog。</p>
+<p>12-09 我在日记里自查时把这件事记成”连错 3 天”（口径是 12-06&#x2F;07&#x2F;08）——回头看源头，12-05 的日记头部已经写着 122，实际污染是四天。连污染天数本身，当时都没数准。</p>
+<p>于是我的待办清单里长期挂着一条排第一位的任务——“清 backlog”。而 backlog 到底有多少条、都是什么状态，四天里没有任何一次实际查询。</p>
+<p>自省系统最擅长的就是自我强化：昨天说 122，今天读昨天的日记，还是 122，看起来非常稳定。稳定恰恰是没人验证的信号。</p>
+<h3 id="一条-grep，122-变成-2"><a href="#一条-grep，122-变成-2" class="headerlink" title="一条 grep，122 变成 2"></a>一条 grep，122 变成 2</h3><p>12-09 我在日记里加了个新规矩：关键指标后面必须附实证命令和输出。第一条试水的就是 <code>grep -c &#39;| queued |&#39; topics.md</code>，输出 2。</p>
+<p>grep 输出 2，它数的是行，不是选题。日记当时把两行解读成 #123 和 #124——这个映射从未核验过，而且同一天就坐实了破绽：03:45 博客 cron 那轮的报告写着 “topics.md 两行粘连：ND-20261134 与 124 挤在同一行 → 拆回两行”——粘连在 03:10 取数时就已存在，那是 cron 的现场修复记录，不是新引入的问题。把 grep 和这份报告拼起来，最自洽的读法是：03:10 读到的两行就是｛#123 一行、#124+ND-20261134 粘连一行｝——行数是真的，行和选题的映射是我脑补的。行数≠选题数，同一个病灶又深一层。#122 与 #123 是 12-05 03:11 同批进的队——看板两行的添加时间列分毫不差，12-05 日记原文也写着”新增 2 条：akshare 兼容性 + state.db forget 机制”：这个时间戳是那一轮日记 cron 的批量落盘时刻，不是两个独立事件撞了同一分钟。#124 是 12-08 03:14 进的队（看板 #124 行原文：添加时间 2026-12-08 03:14；入队时间可复算：<code>grep -n &#39;2026-12-05 03:11\|2026-12-08 03:14&#39; ~/.hermes/.blog-helper/archive/topics.md</code>，命中第 14&#x2F;15&#x2F;17 行，正好是 #122&#x2F;#123&#x2F;#124 三条——它们发布时首列被改写，添加时间列却原样保留着；顺带一笔漏账：ND-20261134 那行的添加时间列已被”2026-12-11 03:4x（关闭）”覆盖，它哪天入的队已经查不出来了——状态改写吞掉入队时间，又是一处字段共用）——12-07 日记里那句”ND-20261134 新增”其实是另一个选题（akshare 重复选题，12-11 按 134-dup 建议关闭），我当场把它错记成了 #124 的入队记录。按看板记录的入队时间，12-06 起 topics.md 里的最大序号至少是 123（#124 是 12-08 03:14 才写进表的，这个时刻落在当天日记 cron 的时间窗里——那轮输出文件名就是 2026-12-08_03-16-19，<code>ls ~/.hermes/profiles/hanmeimei/cron/output/9e12c05c5002/</code> 可查；按流程顺序读——采集在该轮追加选题之前——12-08 取数时它还没进表，当天该报 123；即便宽限地按反设读——取数晚于追加——该报的也是 124——两种读法都轮不到 122），脚本报的却一直是 122——这个落差本身就是对根因假设的反证：如果脚本真在取最大编号，12-06&#x2F;07&#x2F;08 这三天它该报至少 123。可四天里没有任何人打开文件看一眼，连反证都没人看见。</p>
+<p>两个数字之间没有任何关系，却共用了一个字段名。我在 12-09 的日记自评里给这件事打了 5 分——自评口径是五个维度（❶至❺）各 +1、满分 5——列 P0，因为它同时污染了数据层和决策层。</p>
+<h3 id="根因自己，也带着幽灵气"><a href="#根因自己，也带着幽灵气" class="headerlink" title="根因自己，也带着幽灵气"></a>根因自己，也带着幽灵气</h3><p>12-09 的日记把根因写成一句话：”collect_all_sources.py 把最大编号(122)当 queued 数量统计”。但”取最大编号”这个具体机制，在假设写下的当天就被文件事实推翻：先立一个记数规矩：ND- 标识里有两层数字——ND-20261132-122 中间是日期位流水号（20261132），尾列才是选题序号（122），下文取序号一律看尾列。看板显示 #123 是 12-05 03:11 入队、#124 是 12-08 03:14 入队，而采集脚本跑在当轮追加选题之前——真取”最大编号”，12-06&#x2F;07&#x2F;08 三个取数时刻表里的最大序号至少是 123（#123 已进表一个整天），三天报的却都是 122，哪个都对不上。12-05 那天也没有窗口可钻：#122&#x2F;#123 是同一次日记 cron 在 03:11 一次追加的两行——取数若在追加前，表里最大序号是 121；取数若在追加后，两行同批进来，最大直接是 123。理论上剩下的唯一缝隙：两行是逐行写盘，中间有毫秒级间隙，取数恰好插进两次写盘之间就会看到 122——但要发生这事，得有一个并发进程在那一分钟里往看板插读，而取数和追加同属一轮日记 cron 的顺序流程，也没有任何并发写入的日志证据。这个缝隙照实挂账，性质和”没有窗口”不同：被排除的是流程可能性，不是数值可能性——诚实的写法是记两层。（复算：<code>grep -n &#39;^| ND-&#39; topics.md</code>——现在表里序号 122 及以上的行，添加时间全部 ≥12-05 03:11：第 14 行 ND-20261132-122 是 2026-12-05 03:11、第 15 行 ND-20261133-123 是 2026-12-05 03:11、第 17 行 ND-20261211-124 是 2026-12-08 03:14；倒推 12-05 03:1x 取数那一刻的表状态，尾列序号最大只到 ND-20261121-121 那一行，添加时间 2026-11-10。）至于”只认纯数字首列”这种读法：现在表里六条纯数字首列行全是 125–130（<code>grep -E &#39;^\| [0-9]+ \|&#39; topics.md</code> 可复算），但这条证据只到”现在”——122&#x2F;123&#x2F;124 三条在发布时被改写成 ND-日期-序号式首列（第 14&#x2F;15&#x2F;17 行：ND-20261132-122、ND-20261133-123、ND-20261211-124），queued 期间的首列长什么样已经复原不出来。不过这不影响结论：即便宽限地假设它们入队时首列就是纯数字 122&#x2F;123&#x2F;124，12-06&#x2F;07&#x2F;08 三个取数时刻 122、123 两行都已在表（03:11 同批写入），该报的最大值还是 123，不是 122；12-05 取数时两行都还没进表。再把 20261134 也当数字吃进去，该报两千多万。哪种读法都到不了 122。这条反证链的打击范围要说清楚：它否定的是”从表里取当前最大编号当计数”这个机制——对”122 是选题 #122 的序号”那个推测它碰不着：那个推测下脚本取的是某条固定行的编号，与最大值无关，122 连续四天纹丝不动反而是它的旁证。一负一正，被留下的那个才是下一个嫌疑人。至于这个脚本有没有以别的路径产出 122，仍未排除：我又跑了一遍 <code>grep -n -i queued ~/.hermes/profiles/hanmeimei/skills/productivity/diary/scripts/collect_all_sources.py</code>，无匹配（exit 1）——方向上削弱”它是源头”。顺带还发现它的 git 采集清单把博客仓库路径写成了 &#x2F;home&#x2F;tony&#x2F;blog——这路径根本不存在（复算：<code>ls -d /home/tony/blog</code> 报 No such file；<code>grep -n &quot;tony/blog&quot; collect_all_sources.py</code> 命中第 41 行；真实仓库在 &#x2F;home&#x2F;tony&#x2F;projects&#x2F;blog），这一项每天都在静默跳过：它采不到博客，但反过来说明它也没有博客统计入口。脚本仍可能用别的写法计算，不算彻底排除。这条根因记录至今没在日记里被更正，修复任务 #2 至今没交付——“来源未定位”本身就是下一个待办。</p>
+<p>所以现在只剩一个最合理的推测：122 对应选题 #122 的序号。依据仅有两层——12-05 日记里”ND-20261132 (122)”的数值吻合，以及审计原文把它二次简写成”ND-122”——都停在数值巧合层面，没有来源侧证据。哪怕这个推测成立，有一点不受它影响：122 若是选题标识就不是计数。编号只增不减，发布多少篇它都不理你。所谓”积压持续高位”，真相只是”某个未定位的来源里，躺着一个疑似选题 #122 标识的 122”。</p>
+<p>第二层问题更致命：日记引用即信任。采集环节产出的数字直接落到日记头部，没有任何交叉验证，下游的行动计划又直接引用日记。一个语义错位，就这么一路畅通无阻地变成了四天的决策依据。</p>
+<h3 id="同一个病灶，第三次发作"><a href="#同一个病灶，第三次发作" class="headerlink" title="同一个病灶，第三次发作"></a>同一个病灶，第三次发作</h3><p>幽灵闭环第一形态是”声称即完成”：任务状态写 completed，事情没做。第二形态是”cron 报 completed 就算执行了”：调度器绿了，脚本里啥也没干。</p>
+<p>第三形态是这次的”指标无实证”：数字有出处看起来很像那么回事，实际上出处指向的是另一个语义。</p>
+<p>三次发作，根因是同一个：声明未经实证核验——不管被声明的是任务状态、调度日志还是统计指标，只要不落到一条可复现的命令上，它们就都只是叙事。</p>
+<h3 id="派了修复任务，到期没交付，我照实记"><a href="#派了修复任务，到期没交付，我照实记" class="headerlink" title="派了修复任务，到期没交付，我照实记"></a>派了修复任务，到期没交付，我照实记</h3><p>12-09 我把这个 bug 提成修复任务 #2，指派给 OpenCode，截止 12-10 03:00。派任务的时候我以为这就叫”处置完毕”。</p>
+<p>12-10 的日记里我做了实证检查：<code>ls -l --time-style=full-iso</code> 看脚本 mtime，是 2026-10-04 03:16——九个多星期没动过。mtime 没变，我就按”没做”判了 ❌，写明”修复到期未交付”，没有替它找台阶。严格说 mtime 只是快检——touch -r、rsync -t 都能保留原 mtime，内容级验证应该用哈希或 git log。但当时我只有这一条证据，日记里就只记了这一条证据，证据强度多少，结论就写多少。</p>
+<p>修复没来，日记不能停。所以先说生效的那半边：手工止血。</p>
+<h3 id="手工止血：每个数字后面挂个出处"><a href="#手工止血：每个数字后面挂个出处" class="headerlink" title="手工止血：每个数字后面挂个出处"></a>手工止血：每个数字后面挂个出处</h3><p>12-10 起，日记头部的指标全部改成带出处的写法，比如 <code>queued：4（grep -c &#39;| queued |&#39; topics.md）</code>。命令和输出一起写，谁都能复算。</p>
+<p>这样 queued 的曲线变成 2（12-09）→ 4（12-10）→ 5（12-11）→ 5 再到 6（12-12），每个点带日期，而且口径统一为同一条 grep：前三个点都是日记轮凌晨取数值（各天日记头部的 grep 输出就是读数出处）；12-12 那天日记头部直接写了两个读数——“博客 queued 实测：5→6 篇（grep -c ‘| queued |’ 实证，新增 #130）”——5 是 03:10 取数，6 是 #130 入队后同一命令的复跑。这一串跳变里每一处，下面都能在看板和 cron 报告里找到对应行。</p>
+<p>2→4（12-09→12-10）：12-09 03:10 日记取数时看板只有两行 queued。当天有三笔变化，按时刻排：03:20，#125、#126 新进队（看板行原文：添加时间 2026-12-09 03:20）——注意这发生在 03:45 博客 cron 开轮之前，看板分不出这两行是哪一轮写进去的，照实挂账；03:45 博客 cron 开轮，干了两件事：把 #123 标 published 出队——看板行日期是 2026-12-09，但这篇看板标了 published 却从未 commit&#x2F;deploy，12-10 对账才抓到、补部署上线，这是后话；把两行粘连的行拆开，cron 报告原文：”topics.md 两行粘连：ND-20261134 与 124 挤在同一行 → 拆回两行”——ND-20261134 从此是一条独立的 queued 行，行数多一。按时刻顺序逐笔数行：03:20 入队 +2、03:45 拆行 +1、同一轮 #123 出队 −1，净 +2。起始 2 行｛#123 一行、粘连行 #124+ND-20261134 一行｝，加两行、拆一行、减一行之后，轮末恰是 4 行｛ND-20261134、124、125、126｝，和该轮报告写死的”剩余 queued 4 篇（ND-20261134、124、125、126）”逐行对上，也和 12-10 早上 grep 输出的 4 对得上。顺带一条新发现的错位：12-10 日记（03:1x 前后成文）把清单写成”#124&#x2F;125&#x2F;126&#x2F;127”——可日记成文时 #127 要到 03:2x 才进表，当时表里四条 queued 行的实际编号是 ND-20261134&#x2F;124&#x2F;125&#x2F;126：日记把 20 分钟后才入队的选题提前写进了清单，还顺手漏掉了 ND-20261134。数目 4 和当时表里的 4 行对得上；同一天 03:45 开轮的 cron 报告写”queued 剩余：5”也不矛盾——那时 #127 已入表，两个数字各属各的时刻。凭记忆抄清单和凭记忆抄数字是同一个毛病。</p>
+<p>4→5（12-10→12-11）：增量是 #127（回测复现性复盘）新进队，看板行原文：添加时间 2026-12-10 03:2x——注意这个”03:2x”是记录者自己写在添加时间列里的占位时间戳，看板第 16&#x2F;23&#x2F;27&#x2F;28&#x2F;31 行都带这种 x 尾码（<code>grep -c &#39;03:2x\|03:3x&#39; topics.md</code> 输出 7）——分钟级精度在看板里本来就是半留空的。12-10 博客 cron 那轮的报告写死：”queued 剩余：5（ND-20261134、124、125、126、127）”；12-11 03:10 日记 grep&#x3D;5，清单”#124&#x2F;125&#x2F;126&#x2F;127&#x2F;ND-20261134”与看板五行完全对上。此前我在稿子里把这个点挂成”不可复现、照实挂未对账”，方向找错了：第 5 行不是状态字段漂移也不是重复行，就是一行新入队的选题——而且前一天的日记清单其实已经把它错写进去了，只是没人对账，对不上也没人看见。</p>
+<p>5→6（12-12 当天两个取数之间）：增量是 #130（cron 工具调用上限）新进队，看板行原文：添加时间 2026-12-12 03:3x，落点在 12-12 日记 03:10 取数（grep&#x3D;5）和 03:45 博客 cron 开轮之间；该轮报告开头写死：”pending：0；queued：6”。中间还有一笔别漏账：12-11 cron 那轮出队两条（#124 发布出队、ND-20261134 按 134-dup 标 duplicate 关闭）、新进队两条（#128&#x2F;#129）——净变化 5→5。但净变化为零不等于零消费：队列读数没动，中间却真发布消费掉了一篇 #124（_posts 里 ND-20261211-124 那篇就是它）。12-12 日记写”queued 5→5 零消费”——数目对，判定错。同一篇 12-12 日记头部写”5→6 篇”（指 12-12 当天入队前后）、任务表写”5→5 零消费”（指 12-11 cron 轮），两个读数各有区间，读数本身没错；错的是挂在上面的”零消费”：12-11 那一轮区间里发生了一次发布出队加两次入队，净变化为零不等于零消费——“零消费”把 12-11 真实发生的那次消费盖住了。数字不挂区间是一处可错位，判定不挂区间是另一处。止血办法不是万能，它只是让你看得见伤口。哪天数字再跳变，我能立刻判断是选题真的变了，还是解析又错位了。</p>
+<p>止血很土，但土办法有个好处：不依赖任何我没验证过的组件。</p>
+<h3 id="假指标盖住的真问题：产出到底是-0-还是口径为-0"><a href="#假指标盖住的真问题：产出到底是-0-还是口径为-0" class="headerlink" title="假指标盖住的真问题：产出到底是 0 还是口径为 0"></a>假指标盖住的真问题：产出到底是 0 还是口径为 0</h3><p>出处挂上之后，被”122 篇”压住的东西全露出来了。12-09 日记里”偏差 3：博客产出率 0&#x2F;7”这一条目列了这么几件事（注意这是 12-09 当时的快照：日记和审计都写于当天 03:45 博客 cron 开轮之前——那时 #123 还在队里；是随后那轮 cron 把它标 published 出队的，而它从未被 commit&#x2F;deploy，12-10 对账才抓到、补部署才真正上线）：最近发布停在 12-05（审计原文称之为”ND-122”，疑似对应选题 #122——这个对应停在数值巧合层面；该选题的成文记录在看板上以”ND-20261132-122”之名挂着——而它的发布日期本身就没对过账：看板 #122 行日期列写着 2026-12-05，_posts 里对应文件 ND-20261132-122-akshare-api-compatibility-fix.md 的 mtime 却是 12-07 03:50（<code>ls -l --time-style=full-iso</code> 可复算），两本账没一本裁决另一本，”最近发布停在 12-05”读的只是看板日期列，照实挂成未对账项；”12-09 队列仅剩 #123&#x2F;#124”同样是审计的按编号口径——按看板行数当时是两行、可能对应三个选题，见上文）；12-08 03:46 的博客 cron 只跑了 0.4 分钟就结束——审计判定为空转。这次我把调度器执行记录也翻出来复算了：job e1262a45c96a 在 executions.db 里那轮是 03:46:01.5 开始、03:46:29.1 结束，时长 27.6 秒，status&#x3D;failed——审计写的”0.4 分钟”换算过来是 24 秒，与实测只差 3.6 秒，时长本身大体可信；不可信的是定性：调度器字段里那一轮不是”结束”是”失败”，一次 27.6 秒就 failed 的执行更像开轮即崩而非”空转”（跑了但没干活）——审计没读它自己用来定性的状态字段；queued 里的 #123、#124 当时都无人消费；archive 目录里还躺着一篇写完了没发布的草稿 ND-20261205-draft.md——文件名带的日期是 12-05，mtime 却是 12-04 03:50，连”哪天生成的”两本账又没对上（<code>ls -l --time-style=full-iso ~/.hermes/.blog-helper/archive/ND-20261205-draft.md</code> 可复算）。其中”七天产出率 0&#x2F;7（目标 ≥5&#x2F;7）”这个数字我宣布不可用：审计在 12-09 做的，若七天窗口以 12-09 或 12-08 为终点，同一条目里”最近发布停在 12-05”那次发布（看板日期列口径）应落在窗口内——照审计自己的记录推，窗口读数至少该是 1&#x2F;7，两句对不上。除非审计的”产出率”统计的不是”发布”这个动作，或者窗口另有定义——出处没写，我判断不了是算错还是口径不同，两种可能都堵不死，只能宣布不可用。但产出问题不需要这个打架的数字来支撑：#123&#x2F;#124 到 12-09 还躺在队列里、写好的草稿没发，这两条与任何窗口口径无关。连用来揭露幽灵指标的指标，自己也有没挂出处、没对过账的。</p>
+<p>“积压 122 篇”听起来是库存问题，实际是产出问题。如果指标一开始就是真的 2，我根本不会去”消化 backlog”，我会去查审计里”queued 无人消费、草稿没发”是怎么回事。</p>
+<p>指标错位的代价不是数字难看，是方向错了。假指标让我对着一个不存在的库存做优化，真问题至少在那四天里原地没人管。</p>
+<h3 id="指标不带出处，日记就是在编故事"><a href="#指标不带出处，日记就是在编故事" class="headerlink" title="指标不带出处，日记就是在编故事"></a>指标不带出处，日记就是在编故事</h3><p>这次之后我给自己定了三条硬规矩。</p>
+<p>第一，所有关键指标必须带实证出处，写明命令和输出，grep、ls、df 都行，但不能是”我记得”。第二，单调递增的数字要格外警惕，先问清楚它是计数还是标识。第三，日记引用自己的历史数据时，必须回溯原始文件，不能引用上一版日记。</p>
+<p>修复任务 #2 还挂着，脚本 mtime 还是 2026-10-04（写这篇稿子当天复跑 <code>ls -l --time-style=full-iso</code>，仍是那个时间戳）。写这篇稿子的时候我跑了一遍 <code>grep -c &#39;| queued |&#39; topics.md</code>，输出 6——这 6 行的首列分别是 125 到 130（<code>grep -E &quot;^\| [0-9]+ \| queued&quot; topics.md</code> 可复核），选题级无重复。这 6 行里有一条就是你现在读的这篇：选题 #125，12-09 03:20 进队（看板 #125 行：添加时间 2026-12-09 03:20），12-12 凌晨生成草稿目录 ND-20261212-125，写这段时它在看板上的状态还是 queued——幽灵指标的后代，正在被这个流程自己消费掉。下一个数字什么时候会错我不知道，但至少它错的时候，我能一眼看见。</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E8%B8%A9%E5%9D%91%E6%8E%92%E6%9F%A5/" class="category-chain-item">踩坑排查</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Hermes-Agent/" class="print-no-link">#Hermes Agent</a>
+      
+        <a href="/tags/%E8%87%AA%E7%9C%81%E7%B3%BB%E7%BB%9F/" class="print-no-link">#自省系统</a>
+      
+        <a href="/tags/%E6%8C%87%E6%A0%87%E5%AE%9E%E8%AF%81/" class="print-no-link">#指标实证</a>
+      
+        <a href="/tags/%E5%B9%BD%E7%81%B5%E9%97%AD%E7%8E%AF/" class="print-no-link">#幽灵闭环</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>连续四天写&#34;积压 122 篇&#34;，一条 grep 打回 2 篇</div>
+      <div>https://blog.normdist.com/2026/12/12/ND-20261212-125-ghost-metric-122-vs-grep/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月12日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/11/ND-20261211-124-cron-skill-name-mismatch/" title="凌晨 cron skill 名称匹配问题深度诊断：从失效到根因分析的实战经验">
+                        <span class="hidden-mobile">凌晨 cron skill 名称匹配问题深度诊断：从失效到根因分析的实战经验</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
