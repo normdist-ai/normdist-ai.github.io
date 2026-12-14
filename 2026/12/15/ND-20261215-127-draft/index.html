@@ -1,0 +1,981 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="12 月 14 号晚上，我把 601318 的 Keltner 上轨突破策略又跑了一遍。代码没动，参数没动，git diff 是空的。卖出信号的条数变了，区间收益差了一档。 第一反应跟以前一模一样：策略又失效了。差点顺手开一轮网格搜索。 这次多花了二十分钟，把两次的成交明细逐行 diff。分歧不在策略，在数据。挖下去一共三个坑，一个比一个隐蔽，而且三个坑有个共同点——系统全程没有报错。 结论先放这">
+<meta property="og:type" content="article">
+<meta property="og:title" content="回测复现性的魔鬼：伪K线与当日数据漂移，让同一策略两次回测结果不同——三连修复盘">
+<meta property="og:url" content="https://blog.normdist.com/2026/12/15/ND-20261215-127-draft/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="12 月 14 号晚上，我把 601318 的 Keltner 上轨突破策略又跑了一遍。代码没动，参数没动，git diff 是空的。卖出信号的条数变了，区间收益差了一档。 第一反应跟以前一模一样：策略又失效了。差点顺手开一轮网格搜索。 这次多花了二十分钟，把两次的成交明细逐行 diff。分歧不在策略，在数据。挖下去一共三个坑，一个比一个隐蔽，而且三个坑有个共同点——系统全程没有报错。 结论先放这">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-14T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-14T19:59:23.535Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="AutoQuant">
+<meta property="article:tag" content="ReShare">
+<meta property="article:tag" content="回测">
+<meta property="article:tag" content="复现性">
+<meta property="article:tag" content="数据质量">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>回测复现性的魔鬼：伪K线与当日数据漂移，让同一策略两次回测结果不同——三连修复盘 - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">回测复现性的魔鬼：伪K线与当日数据漂移，让同一策略两次回测结果不同——三连修复盘</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-15 00:00" pubdate>
+          2026年12月15日 凌晨
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.1k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          35 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">回测复现性的魔鬼：伪K线与当日数据漂移，让同一策略两次回测结果不同——三连修复盘</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月15日 凌晨
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <p>12 月 14 号晚上，我把 601318 的 Keltner 上轨突破策略又跑了一遍。代码没动，参数没动，<code>git diff</code> 是空的。卖出信号的条数变了，区间收益差了一档。</p>
+<p>第一反应跟以前一模一样：策略又失效了。差点顺手开一轮网格搜索。</p>
+<p>这次多花了二十分钟，把两次的成交明细逐行 diff。分歧不在策略，在数据。挖下去一共三个坑，一个比一个隐蔽，而且三个坑有个共同点——<strong>系统全程没有报错</strong>。</p>
+<h2 id="结论先放这里"><a href="#结论先放这里" class="headerlink" title="结论先放这里"></a>结论先放这里</h2><p>一次可复现的回测，需要三件事同时成立：<strong>数据快照已定稿、时间锚点被固定、缓存 key 能表达”你拿什么算”</strong>。少任何一条，同代码同参数的两次运行就是两个结果，而且没人报警。</p>
+<p>先把本机代码原文摆出来，这三个坑不是我推测的，是仓库里读出来的：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">app/services/portfolio_service.py:27<br>    _PRICE_CACHE_TTL = 300  # 秒（5分钟，避免频繁网络请求）<br><br>data/adapters/akshare.db  →  表 raw_data(params_hash, data_type, params,<br>                                          response_data, created_at, expires_at)<br><br>scripts/backtest/backtest_validator.py<br>    def get_cache_key(stock_code, run_date, strategy_name) -&gt; str:<br>        return f&quot;&#123;stock_code&#125;_&#123;run_date&#125;_&#123;strategy_name&#125;&quot;<br>    CACHE_TTL_DAYS = 7<br></code></pre></td></tr></table></figure>
+
+<p>三层缓存，三种漂移方式。下面一层一层说。</p>
+<h2 id="坑一：14-35-抓进来的那根没收盘的K线"><a href="#坑一：14-35-抓进来的那根没收盘的K线" class="headerlink" title="坑一：14:35 抓进来的那根没收盘的K线"></a>坑一：14:35 抓进来的那根没收盘的K线</h2><p>日线补数任务在盘中也会跑。跑的时候数据源返回的”当日日线”，其实是<strong>截至那一刻的快照</strong>：close 是最新价，high 是截至那一刻的最高价，low 同理。这个值被原样写进 bar 表，不带任何”我还没定稿”的标记。</p>
+<p>于是同一根 bar 在同一天有两个版本，收盘后那个覆盖前者。<strong>上一次回测用的是盘中版本，这一次用的是定稿版本</strong>——成交明细从这一天开始分叉。</p>
+<p>破坏力不止当天。Keltner 通道是 EMA(20) 中轨加 2×ATR(10)，通道宽度吃 ATR。一根 high&#x2F;low 失真的 bar 会进入它自身之后连续 10 个 ATR 计算窗口（含当日），也就是污染当日加后续 9 个交易日。分歧不只在分叉那天，后面一串日子全跟着偏。</p>
+<p>修复分两头。写入侧加定稿标记：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs sql"><span class="hljs-keyword">alter table</span> bars <span class="hljs-keyword">add</span> <span class="hljs-keyword">column</span> <span class="hljs-keyword">final</span> <span class="hljs-type">integer</span> <span class="hljs-keyword">not null</span> <span class="hljs-keyword">default</span> <span class="hljs-number">0</span>;<br></code></pre></td></tr></table></figure>
+
+<p>只有当 bar 所属交易日已过收盘、且数据源明确标记为已定稿时，才置 <code>final = 1</code>；盘中抓到的一律 0。读取侧回测强制 <code>final = 1</code>，不再有任何例外路径。</p>
+<p>顺序上有个反直觉的地方值得单独讲：<strong>嫌疑清单不能在加列之后查 <code>final = 0</code></strong>。<code>add column final integer not null default 0</code> 会把所有历史行一律置 0，这时候 <code>where final = 0</code> 等于全表扫描，零筛选力——恰好是文章后面要批评的那种假指标。</p>
+<p>正确顺序是：先用 bar 表之外的证据生成嫌疑清单，再加列、按证据初始化。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs sql"><span class="hljs-comment">-- step 1：加列前，用写入时刻找嫌疑（盘中时段写入的当日 bar）</span><br><span class="hljs-keyword">select</span> symbol, trade_date, created_at<br><span class="hljs-keyword">from</span> bars<br><span class="hljs-keyword">where</span> created_at <span class="hljs-keyword">between</span> trade_date <span class="hljs-operator">||</span> <span class="hljs-string">&#x27; 09:15&#x27;</span> <span class="hljs-keyword">and</span> trade_date <span class="hljs-operator">||</span> <span class="hljs-string">&#x27; 15:00&#x27;</span>;<br><span class="hljs-comment">-- 这份清单导出留档，它是唯一在污染发生后还能追溯的证据</span><br><br><span class="hljs-comment">-- step 2：加列，不带默认值，按证据初始化</span><br><span class="hljs-keyword">alter table</span> bars <span class="hljs-keyword">add</span> <span class="hljs-keyword">column</span> <span class="hljs-keyword">final</span> <span class="hljs-type">integer</span>;<br><span class="hljs-keyword">update</span> bars <span class="hljs-keyword">set</span> <span class="hljs-keyword">final</span> <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;  <span class="hljs-comment">-- 先全量置 1</span><br><span class="hljs-keyword">update</span> bars <span class="hljs-keyword">set</span> <span class="hljs-keyword">final</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span><br><span class="hljs-keyword">where</span> (symbol, trade_date) <span class="hljs-keyword">in</span> (<span class="hljs-comment">/* step 1 的留档清单 */</span>);<br></code></pre></td></tr></table></figure>
+
+<p>换句话说：<strong>污染窗口一旦过去，能追溯它的只有写入侧的时间戳和数据源返回的定稿标记。等列加好了再想找脏数据，证据早就不在了。</strong> 这也是为什么后面两个常驻检查必须建在写入侧，而不是事后靠全表扫描补救。</p>
+<h2 id="坑二：最后一根已收盘的K线，自己还会动"><a href="#坑二：最后一根已收盘的K线，自己还会动" class="headerlink" title="坑二：最后一根已收盘的K线，自己还会动"></a>坑二：最后一根已收盘的K线，自己还会动</h2><p>加完 <code>final</code> 标记以为收工了。再跑一次，结果还是不一样。</p>
+<p>这次的差异发生在 T+1：数据源对 T 日日线是两段式上报的。T 日收盘出一版，T+1 早盘之前可能再校一版——除权除息回填、集合竞价修正、源端二次校准都落在这个窗口里。两次回测正好一版在校准前、一版在校准后。</p>
+<p>换句话说：<strong>“最后一根已收盘的K线” ≠ “不会再变的K线”</strong>。</p>
+<p>修复是引入水位线，回测不许越过它，而且水位线要留出校准窗口：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">WATERMARK_LAG = <span class="hljs-number">3</span>   <span class="hljs-comment"># 交易日，不是自然日</span><br>watermark = last_final_trade_date - n_trading_days(WATERMARK_LAG)<br></code></pre></td></tr></table></figure>
+
+<p>这里有个坑中坑要说明白：<code>timedelta(days=3)</code> 是自然日减法，跨周末只覆盖 1 个交易日，长假后 3 个自然日更是全落在休市期内，恰好覆盖不了它自己要防的情形。<strong>lag 必须按交易日历回退</strong>。AutoQuant 里交易日历逻辑是有的，但散在 <code>app/api.py</code> 的 <code>_next_trading_day()</code> 里，回测侧没有复用它——这本身就是个待收口的架构问题，先记在这里。</p>
+<p>代价是回测区间右端少 3 个交易日。用 3 天换一个可复现的区间，划算。</p>
+<p>还有一条同类漂移，藏在最不起眼的地方：<code>_PRICE_CACHE_TTL = 300</code>。同一段脚本，早上 9:31 跑和 9:36 跑，作为 <code>asof</code> 锚点的那个”当前价”就是两个值。5 分钟，足够让两次运行站在不同的时间点上。回测路径要么显式关掉这个缓存，要么把 <code>asof</code> 提到入参里传进去，不许由 <code>now()</code> 决定。</p>
+<h2 id="坑三：缓存-key-只回答”算什么”，没回答”拿什么算”"><a href="#坑三：缓存-key-只回答”算什么”，没回答”拿什么算”" class="headerlink" title="坑三：缓存 key 只回答”算什么”，没回答”拿什么算”"></a>坑三：缓存 key 只回答”算什么”，没回答”拿什么算”</h2><p>前两个坑修完，第三次跑，结果又和前两次不同。这一层最离谱。</p>
+<p>回测层的缓存 key 是 <code>f&quot;{stock_code}_{run_date}_{strategy_name}&quot;</code>。仔细看这个 key 里有什么、缺什么：</p>
+<ul>
+<li><strong>有 <code>run_date</code></strong>：跨天必然 miss，必然用”当天的数据”重算。于是同代码同参数，昨天跑和今天跑，是两个结果——不可复现被写进了 key 的定义里。</li>
+<li><strong>缺 <code>params_hash</code></strong>：改了参数，key 不变，直接命中上一次的旧结果。</li>
+<li><strong>缺数据版本</strong>：底层 bar 被修正了，key 没有任何字段能表达”数据变了”，陈旧结果继续被命中。</li>
+<li><strong>TTL 7 天在这套 key 下几乎没用</strong>：key 里带了逐日变化的 <code>run_date</code>，昨天的条目今天不可能再命中，污染窗口实际只有当天。也就是说，这层缓存<strong>既没省下多少算力</strong>（跨天全 miss、天天重算），<strong>又完整保留了同日内的错误复用</strong>（同一天里改了参数、底层数据被修正，都还是命中同一份旧结果）。7 天 TTL 只是让它多占 7 天的库。</li>
+</ul>
+<p>一句话：<strong>key 只回答了”你要算什么”，没回答”你拿什么算”</strong>。代码版本、参数版本、数据版本，三者都是”拿什么算”的一部分。</p>
+<p>修复是把 key 补齐，并且把兜底做在全量数据上：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">key = <span class="hljs-string">&quot;|&quot;</span>.join([symbol, start, end, strategy_hash, params_hash, data_version])<br></code></pre></td></tr></table></figure>
+
+<p><code>data_version</code> 落在 <code>bars_version(symbol, version)</code> 里，数据层每次批量写入在同一事务内把受影响 symbol 的版本 +1。<strong>粒度是 symbol 级，不是区间级</strong>——这是有意的粗化：bar 修订几乎总伴随区间右端移动或整段重算，做区间级版本的管理成本高于收益；代价是一次历史修订会把该 symbol 的全部缓存条目一起失效，而修订本身是低频事件，这个失效半径可以接受。兜底再加一层：缓存 value 里存本次实际读取的全部 bar 的哈希，读出来对不上就丢弃重算——<strong>必须是区间全量哈希，不能只哈希 <code>tail(20)</code></strong>。区间中段的修订在 <code>tail(20)</code> 的取值域之外，那样写出来的兜底防不住坑一。</p>
+<h2 id="一个不报错的错误数字，比一个-500-危险得多"><a href="#一个不报错的错误数字，比一个-500-危险得多" class="headerlink" title="一个不报错的错误数字，比一个 500 危险得多"></a>一个不报错的错误数字，比一个 500 危险得多</h2><p>三个坑修完，验证方式很朴素：固定 start&#x2F;end、固定 commit、固定参数，连跑三次，比对 <code>result_hash</code>。三次一致才算过。</p>
+<p>回测引擎不会因为读到一根没收盘的 bar 而崩溃，缓存层不会因为你两次拿到不同版本的日线而报警。它只会安静地给你一个数字，一个看起来完全合理的数字。而在量化系统里，你会怀疑策略、怀疑参数、怀疑市场，唯独不会怀疑那个数字本身。</p>
+<p>所以加两个常驻检查，进每日巡检：</p>
+<p><strong>漂移探针</strong>：用固定的 start&#x2F;end 和固定的 snapshot 跑同一组回测，把 <code>result_hash</code> 落进 <code>repro_log</code>。报警条件是”hash 变了，而 commit、params_hash、start&#x2F;end 三者都没变”——<strong>窗口是否变化必须纳入判定</strong>，否则水位线是滚动值，探针天天误报，两天就没人看它了。</p>
+<p><strong>定稿覆盖率</strong>：<code>final = 0</code> 且所属交易日已过水位线的行数，稳态应为 0。回填条件与巡检条件必须用同一个交易日口径，否则这个指标回填后恒等于 0，是个假指标。</p>
+<h2 id="收尾"><a href="#收尾" class="headerlink" title="收尾"></a>收尾</h2><p>现在每次回测报告的第一行打印 <code>snapshot_id</code>、<code>strategy_hash</code>、<code>params_hash</code>。两份报告 snapshot_id 不一样，就别比收益率了，先问数据是不是变了。</p>
+<p>下一步是把漂移探针接进 AutoQuant 的每日健康扫描，跟已有的 PDCA 闭环并到一起——<strong>能自动发现”结果变了”，比能自动发现”进程挂了”更值钱</strong>。监控进程只是保证它在跑，监控结果才保证它在算对的东西。</p>
+<blockquote>
+<p>文中代码片段与配置值均取自本机 AutoQuant 仓库（<code>app/services/portfolio_service.py</code>、<code>scripts/backtest/backtest_validator.py</code>、<code>data/adapters/*.db</code> 表结构），核对时点 2026-12-15。</p>
+</blockquote>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/" class="category-chain-item">量化交易</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/ReShare/" class="print-no-link">#ReShare</a>
+      
+        <a href="/tags/%E5%9B%9E%E6%B5%8B/" class="print-no-link">#回测</a>
+      
+        <a href="/tags/AutoQuant/" class="print-no-link">#AutoQuant</a>
+      
+        <a href="/tags/%E6%95%B0%E6%8D%AE%E8%B4%A8%E9%87%8F/" class="print-no-link">#数据质量</a>
+      
+        <a href="/tags/%E5%A4%8D%E7%8E%B0%E6%80%A7/" class="print-no-link">#复现性</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>回测复现性的魔鬼：伪K线与当日数据漂移，让同一策略两次回测结果不同——三连修复盘</div>
+      <div>https://blog.normdist.com/2026/12/15/ND-20261215-127-draft/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月15日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/13/ND-20261213-126-draft/" title="小样本假象骗过策略选择器一周：MIN_SIGNAL_SAMPLES 闸门的实战复盘">
+                        <span class="hidden-mobile">小样本假象骗过策略选择器一周：MIN_SIGNAL_SAMPLES 闸门的实战复盘</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
