@@ -1,0 +1,1318 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="引子：选型不是投票，是过闸今天凌晨发的那篇写的是安培机——两台 3080，从 59 t&#x2F;s 一路换档换到 104-116 t&#x2F;s。 今天这篇写它对面的图灵机。两台 RTX 2080Ti 22G 魔改卡，sm_75（图灵架构，2018 年的卡），8 核 Ryzen 5700G，90G 内存。它现在的生产模型是 Qwen4-35B-A3B，量化档 UD-IQ4_XS，草稿加速 DF">
+<meta property="og:type" content="article">
+<meta property="og:title" content="图灵机为什么选 Qwen4：六道关，每一步都靠实测数据拍板">
+<meta property="og:url" content="https://blog.normdist.com/2026/12/16/ND-20261216-002-turing-qwen4-selection/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="引子：选型不是投票，是过闸今天凌晨发的那篇写的是安培机——两台 3080，从 59 t&#x2F;s 一路换档换到 104-116 t&#x2F;s。 今天这篇写它对面的图灵机。两台 RTX 2080Ti 22G 魔改卡，sm_75（图灵架构，2018 年的卡），8 核 Ryzen 5700G，90G 内存。它现在的生产模型是 Qwen4-35B-A3B，量化档 UD-IQ4_XS，草稿加速 DF">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261216-002-turing-qwen4-selection/turing-decode.png">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261216-002-turing-qwen4-selection/quant-ladder.png">
+<meta property="og:image" content="https://blog.normdist.com/images/ND-20261216-002-turing-qwen4-selection/footprint.png">
+<meta property="article:published_time" content="2026-12-16T01:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T23:53:25.853Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="inference">
+<meta property="article:tag" content="qwen">
+<meta property="article:tag" content="strata">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blog.normdist.com/images/ND-20261216-002-turing-qwen4-selection/turing-decode.png">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>图灵机为什么选 Qwen4：六道关，每一步都靠实测数据拍板 - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">图灵机为什么选 Qwen4：六道关，每一步都靠实测数据拍板</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-16 09:30" pubdate>
+          2026年12月16日 上午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          7.6k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          64 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">图灵机为什么选 Qwen4：六道关，每一步都靠实测数据拍板</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月16日 早上
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <h2 id="引子：选型不是投票，是过闸"><a href="#引子：选型不是投票，是过闸" class="headerlink" title="引子：选型不是投票，是过闸"></a>引子：选型不是投票，是过闸</h2><p>今天凌晨发的那篇写的是安培机——两台 3080，从 59 t&#x2F;s 一路换档换到 104-116 t&#x2F;s。</p>
+<p>今天这篇写它对面的图灵机。两台 RTX 2080Ti 22G 魔改卡，sm_75（图灵架构，2018 年的卡），8 核 Ryzen 5700G，90G 内存。它现在的生产模型是 <strong>Qwen4-35B-A3B</strong>，量化档 UD-IQ4_XS，草稿加速 DFlash2，上下文 256K，今天早上刚复测完一遍：<strong>decode 149 &#x2F; 142 &#x2F; 135 t&#x2F;s</strong>（1K &#x2F; 4K &#x2F; 16K 上下文，9 轮全缓存失效取中位）。</p>
+<p>但「选了 Qwen4」这句话本身没什么信息量。真正值得写的是它怎么被选出来的——因为在这条路上，<strong>几个看起来更合理的候选先后被否掉了</strong>（125B 的大模型、更小的量化档、更优雅的草稿方案、更大的 280G 模型），每个都有实测数据当判决书。</p>
+<p>先给结论，后面逐关展开：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>关口</th>
+<th>判据</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>这台机器能跑多大的模型？</td>
+<td>显存 + 老卡带宽</td>
+<td>125B 级出局，35B 级入场</td>
+</tr>
+<tr>
+<td>2</td>
+<td>同一架构的两个尺寸选哪个？</td>
+<td>图灵实测 40-72 vs 149-135</td>
+<td>选小的那个</td>
+</tr>
+<tr>
+<td>3</td>
+<td>许可证和上下文</td>
+<td>Apache-2.0 vs 社区许可；1M 原生</td>
+<td>Qwen4 加分</td>
+</tr>
+<tr>
+<td>4</td>
+<td>能力对不对得上我们的活？</td>
+<td>官方 12 项同场基准</td>
+<td>6:6 平手，Agent 短板接受</td>
+</tr>
+<tr>
+<td>5</td>
+<td>量化档位选多粗？</td>
+<td>官方钉值 + 卡下限</td>
+<td>IQ4_XS（20G 卡下限刚好）</td>
+</tr>
+<tr>
+<td>6</td>
+<td>草稿加速用哪套？</td>
+<td>sm_75 上 MTP 病态</td>
+<td>DFlash2 + 55K 中文词表</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="关口一：先算清楚这台机器能跑多大的模型"><a href="#关口一：先算清楚这台机器能跑多大的模型" class="headerlink" title="关口一：先算清楚这台机器能跑多大的模型"></a>关口一：先算清楚这台机器能跑多大的模型</h2><p>选型第一步不是看排行榜，是<strong>算自己家的账</strong>。图灵机是双 2080Ti，每卡 22G，合计 44G 显存——听起来不少，但这里面有三个减项：</p>
+<ul>
+<li><strong>显卡是 2018 年的 sm_75 架构</strong>，算力比 3080 差一档，比 4090 差两档；</li>
+<li><strong>GPU1 挂在 PCIe x4 的慢通道上</strong>（<code>/metrics</code> 里 <code>pcie_width: 4 / pcie_width_max: 16</code>），专家从内存流过来的带宽只有 GPU0 的四分之一；</li>
+<li><strong>邻居程序要占一点显存</strong>（配置里 <code>--vram-reserve-mib 512</code> 给它留位）。</li>
+</ul>
+<p>所以「能跑」不是「塞得进去」，是「塞进去以后还跑得动」。这条判据我们整理成一张表，用来秒判任何新模型：</p>
+<table>
+<thead>
+<tr>
+<th>模型量级</th>
+<th>图灵 2×2080Ti（44G, sm_75）</th>
+<th>安培 2×3080（40G, sm_86）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>~35B 级</td>
+<td>✅ 轻松（实测 135-149 t&#x2F;s）</td>
+<td>✅ 轻松（实测 214-223 t&#x2F;s）</td>
+</tr>
+<tr>
+<td>~60-70B 级</td>
+<td>⚠️ 挤进 IQ3 档，预期 60-80 t&#x2F;s</td>
+<td>⚠️ 同左</td>
+</tr>
+<tr>
+<td>~125B 级</td>
+<td>❌ 判负（实测只有 40-72 t&#x2F;s）</td>
+<td>⚠️ 能跑 104-116，质量优先可接受</td>
+</tr>
+</tbody></table>
+<p>「125B 级判负」这行不是推的，是实测的：图灵机上真的跑过 125B 的 Qwen3.8-Flash-Next，<strong>40-72 t&#x2F;s</strong>（草稿方案换来换去都在这个区间）。</p>
+<p><strong>所以关口一直接把候选池砍成了「35B 级及以下」。</strong> 这一步之后，选型从「选最好的模型」变成了「在能跑的模型里选最合适的」。</p>
+<hr>
+<h2 id="关口二：同一架构的两个尺寸，为什么不选大的"><a href="#关口二：同一架构的两个尺寸，为什么不选大的" class="headerlink" title="关口二：同一架构的两个尺寸，为什么不选大的"></a>关口二：同一架构的两个尺寸，为什么不选大的</h2><p>2026 年底 Qwen 家同时摆着两个 MoE：<strong>Qwen3.8-Flash-Next 125B</strong> 和 <strong>Qwen4-35B-A3B</strong>。</p>
+<p>很多人以为这是「两代模型」，其实拆 config.json 会发现不是：两者<strong>同架构</strong>（<code>qwen4exp</code>）——同一个 tokenizer 词表（248320）、同一个 27 层视觉塔、同样的 GDN+QSA 混合注意力排布。区别只是尺寸：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Qwen3.8-Flash-Next</th>
+<th>Qwen4-35B-A3B</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>总参数</td>
+<td>125B 主干 + 51B n-gram ≈ 180B</td>
+<td>35B 主干 + 20.5B PLE ≈ 56B</td>
+</tr>
+<tr>
+<td>每 token 激活</td>
+<td>6B</td>
+<td><strong>3.8B</strong></td>
+</tr>
+<tr>
+<td>层数</td>
+<td>48 层</td>
+<td>40 层</td>
+</tr>
+<tr>
+<td>专家</td>
+<td>512 个，top-10 路由 +1 共享</td>
+<td>256 个，top-8 路由 +1 共享</td>
+</tr>
+<tr>
+<td>原生上下文</td>
+<td>262K（YaRN 扩到 1M 要改配置）</td>
+<td><strong>1M 原生</strong></td>
+</tr>
+<tr>
+<td>许可证</td>
+<td>qwen-community-1.0（商用需审）</td>
+<td><strong>Apache-2.0</strong></td>
+</tr>
+</tbody></table>
+<p>一句话：<strong>Qwen4 是 Flash-Next 的「生产转正版缩小版」</strong>——大约 80% 的能力、一半的成本。而在图灵机这种老卡上，「成本」这半句是决定性的：</p>
+<p><img src="/images/ND-20261216-002-turing-qwen4-selection/turing-decode.png" srcset="/img/loading.gif" lazyload alt="图灵机上两个模型的实测 decode 速度"></p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>草稿方案</th>
+<th>图灵实测 decode</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Qwen3.8-Flash-Next（125B）</td>
+<td>MTP（11-30）</td>
+<td>65-72 t&#x2F;s</td>
+</tr>
+<tr>
+<td>Qwen3.8-Flash-Next（125B）</td>
+<td>DFlash2（12-08）</td>
+<td>40-42 t&#x2F;s</td>
+</tr>
+<tr>
+<td><strong>Qwen4-35B-A3B</strong></td>
+<td><strong>DFlash2（今天复测）</strong></td>
+<td><strong>149 &#x2F; 142 &#x2F; 135 t&#x2F;s</strong></td>
+</tr>
+</tbody></table>
+<p>同一台机器、同一个引擎、同一套草稿加速方案，<strong>差 3 倍以上</strong>。而且 125B 那组的两个数字还暴露了一个更麻烦的问题：Flash-Next 在图灵机上，<strong>DFlash2 比 MTP 慢 40%</strong>（老卡扛不住 106K 词表的草稿器）。也就是说大模型不仅要「跑得慢」，还要「选不对草稿方案也跑不动」。</p>
+<p>图灵机是生产机，不是跑分机。3 倍的差距，没什么可纠结的。</p>
+<hr>
+<h2 id="关口三：许可证和上下文，两个容易被忽略的加分项"><a href="#关口三：许可证和上下文，两个容易被忽略的加分项" class="headerlink" title="关口三：许可证和上下文，两个容易被忽略的加分项"></a>关口三：许可证和上下文，两个容易被忽略的加分项</h2><p>这两条在实验室里无所谓，落在生产上很实在：</p>
+<p><strong>许可证</strong>：Qwen4 是 Apache-2.0，Flash-Next 是 qwen-community-1.0（商用需申请审核）。我们现在的用法是内部推理，两条都够用——但如果哪天要把这个能力嵌进对外服务，Apache-2.0 少一道流程。</p>
+<p><strong>上下文</strong>：Qwen4 原生支持 1M token（<code>max_position_embeddings=1048576</code>），Flash-Next 原生 262K、要上 1M 得开 YaRN 改配置。我们生产按 256K（<code>--max-context 262144</code>）跑——这是自己定的铁律，因为 256K 已经够长文档和长对话，再往上对老卡是纯粹的显存开销。但「原生支持」这件事意味着<strong>以后要拉长不用改模型配置</strong>，留了余量。</p>
+<p>两条都不算决定性的，但它们把天平往 Qwen4 又推了一点。</p>
+<hr>
+<h2 id="关口四：能力对不对得上我们的活——这一关最需要诚实"><a href="#关口四：能力对不对得上我们的活——这一关最需要诚实" class="headerlink" title="关口四：能力对不对得上我们的活——这一关最需要诚实"></a>关口四：能力对不对得上我们的活——这一关最需要诚实</h2><p>如果只看上面三关，结论会滑向「因为便宜所以选它」——那是不负责任的选型。<strong>速度只有在能力够用的前提下才值钱。</strong> 所以这一关我们把官方那份唯一同场直接对比的数据摊开（12 项基准，两个模型同时测）：</p>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>Qwen4 赢</th>
+<th>Flash-Next 赢</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>代码&#x2F;软件工程</td>
+<td>DeepSWE <strong>61.8</strong> vs 58.7、NL2Repo <strong>51.7</strong> vs 48.1</td>
+<td>FrontierCode-AA <strong>27.1</strong> vs 16.1（差距最大）</td>
+</tr>
+<tr>
+<td>知识与推理</td>
+<td>—</td>
+<td>GPQA <strong>91.7</strong> vs 86.9</td>
+</tr>
+<tr>
+<td>长程 Agent</td>
+<td>AutomationBench 57.9 vs 55.9</td>
+<td>Toolathlon <strong>73.5</strong>、CoWorkBench <strong>73.9</strong>、Terminal Bench、APEX、AndroidWorld、OSWorld 全胜</td>
+</tr>
+<tr>
+<td>专业领域</td>
+<td>HealthBench <strong>47.4</strong> vs 34.8（+12.6 碾压）</td>
+<td>AA-Briefcase Elo 1567 vs 1486</td>
+</tr>
+</tbody></table>
+<p>12 项里 6:6 平手，但<strong>平手的方式很不一样</strong>：</p>
+<ul>
+<li><strong>Qwen4 赢「产出型」任务</strong>——写代码、生成仓库、健康问答这类「给定输入，交一份合格产物」的活；</li>
+<li><strong>Flash-Next 赢「深度理解 + 多步编排」</strong>——竞赛级代码、专家问答、工具调用链、自动化运维。</li>
+</ul>
+<p>这里必须说清楚短板，不能只挑好听的：<strong>在 Agent 编排和工具调用这一整块，Qwen4 全面落后。</strong> 6B 激活对 3.8B 激活，深度规划的差距是架构级的，靠调参抹不平。</p>
+<p>那我们凭什么还选它？因为我们把两台机器的分工改了：</p>
+<ul>
+<li><strong>图灵机（2×2080Ti）&#x3D; 干活机</strong>，跑 Qwen4-35B-A3B：高吞吐、长上下文、图片理解、批量产物。</li>
+<li><strong>安培机（2×3080）&#x3D; 想事机</strong>，跑 Qwen3.8-Flash-Next：深推理、Agent 编排、竞赛级代码。</li>
+</ul>
+<p>「选型」不是选一个全能冠军，是<strong>让每台机器干它最擅长的活</strong>。图灵机的活是「量大、要快、要看图、要吃长文」，正好落在 Qwen4 的强项区；需要多步 Agent 编排的活，我们不会派给图灵机。</p>
+<p>这个分工在 12-13 又被确认了一次。当时有过一种诱惑：安培机上实测 Qwen4 跑到 <strong>214-223 t&#x2F;s</strong>（比 Flash-Next 快约 2 倍），要不要把安培也换成 Qwen4？最后没换——因为安培承担的正是「深想 + Agent」那部分，快 2 倍但深度退步，不划算。</p>
+<hr>
+<h2 id="关口五：量化档位，挑那个「砍体积不砍计算」的甜点位"><a href="#关口五：量化档位，挑那个「砍体积不砍计算」的甜点位" class="headerlink" title="关口五：量化档位，挑那个「砍体积不砍计算」的甜点位"></a>关口五：量化档位，挑那个「砍体积不砍计算」的甜点位</h2><p>模型选定了，接着是「压缩到多粗」。Qwen4 的量化梯子官方钉了六个档，每条都是实测校准值：</p>
+<p><img src="/images/ND-20261216-002-turing-qwen4-selection/quant-ladder.png" srcset="/img/loading.gif" lazyload alt="Qwen4 六个量化档位的体积与显存下限"></p>
+<table>
+<thead>
+<tr>
+<th>档位</th>
+<th>下载体积</th>
+<th>质量 top1</th>
+<th>KL 散度</th>
+<th>卡显存下限</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UD-Q8_K_XL</td>
+<td>40.53 GB</td>
+<td>0.9797</td>
+<td>0.0120</td>
+<td>60 GB</td>
+</tr>
+<tr>
+<td>UD-Q6_K_XL</td>
+<td>30.45 GB</td>
+<td>0.9783</td>
+<td>0.0122</td>
+<td>48 GB</td>
+</tr>
+<tr>
+<td>UD-Q5_K_XL</td>
+<td>27.84 GB</td>
+<td>0.9792</td>
+<td>0.0128</td>
+<td>31 GB</td>
+</tr>
+<tr>
+<td>UD-Q4_K_XL</td>
+<td>24.72 GB</td>
+<td>0.9769</td>
+<td>0.0153</td>
+<td>22 GB</td>
+</tr>
+<tr>
+<td><strong>UD-IQ4_XS</strong></td>
+<td><strong>20.52 GB</strong></td>
+<td><strong>0.9705</strong></td>
+<td><strong>0.0207</strong></td>
+<td><strong>20 GB</strong></td>
+</tr>
+<tr>
+<td>UD-IQ3_XXS</td>
+<td>17.21 GB</td>
+<td>0.9644</td>
+<td>0.0337</td>
+<td>16 GB</td>
+</tr>
+</tbody></table>
+<p>读这张表有两个要点：</p>
+<p><strong>第一，卡下限决定谁进决赛。</strong> Q5 及以上要 31-60G 显存，我们单卡 22.5G，全部出局。剩下 Q4_K_XL（22G）、IQ4_XS（20G）、IQ3_XXS（16G）三个。</p>
+<p><strong>第二，别把「小」当「快」。</strong> 这是我们在图灵机自己身上付过学费的教训：IQ3 系省下的带宽，会被混合精度查表反量化的<strong>计算税</strong>吃掉——12-09 那场「全驻留对照实验」用的是 GSQ-RCO 发行的 IQ3_XXS，它做到了理论最优的 10240&#x2F;10240 全驻留，decode 却是 111-120，<strong>比体积更大的 Q4_K_XL（122-139）还慢</strong>。真正白赚的是<strong>守住 4-bit 底线、只砍体积</strong>的档位。</p>
+<p>IQ4_XS 正是这个甜点位：同样是 4-bit 家族，反量化路径和 Q4_K 一样便宜，但主干从 24.1G 砍到 20.0G。质量代价是 top1 降 0.64pp（0.9769→0.9705）。这个代价我们做过 A&#x2F;B：12 道事实题（日期、算术、常识、本地运维问答）两档各跑一遍，<strong>11 题全对无差异</strong>，唯一分歧那题还是旧档位答错的。0.64pp 在实用粒度上测不出来。</p>
+<p>至于 IQ3_XXS：官方钉值显示它 top1 让掉 1.25pp、KL 翻倍（0.0153→0.0337）；而同一级别的 GSQ-RCO IQ3_XXS 在图灵机上配 DFlash2 实测 119.9-126.7（中位 122.9），跟体积大得多的 Q4_K_XL（122-139）完全没有差距。<strong>这一档我们明确不选。</strong></p>
+<hr>
+<h2 id="关口六：草稿加速——sm-75-上的-MTP-是残废的"><a href="#关口六：草稿加速——sm-75-上的-MTP-是残废的" class="headerlink" title="关口六：草稿加速——sm_75 上的 MTP 是残废的"></a>关口六：草稿加速——sm_75 上的 MTP 是残废的</h2><p>最后一关最技术性，也最有意思。</p>
+<p>Strata 引擎提供两种推测解码：<strong>MTP</strong>（模型自带的原生草稿）和 <strong>DFlash2</strong>（独立小草稿模型）。理论上 MTP 更优雅，不需要额外模型。但在这台老卡上，MTP 是残废的：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>MTP 接受率</th>
+<th>DFlash2 结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>安培（sm_86）+ Flash-Next</td>
+<td>健康 53-60%</td>
+<td>❌ 输，大显存下 MTP 已是最优</td>
+</tr>
+<tr>
+<td>安培（sm_86）+ Qwen4</td>
+<td>34-39%</td>
+<td>❌ 输，基线接近天花板</td>
+</tr>
+<tr>
+<td><strong>图灵（sm_75）+ Qwen4</strong></td>
+<td><strong>0-11%（病态）</strong></td>
+<td>✅ <strong>赢 +23~44%</strong></td>
+</tr>
+<tr>
+<td>图灵（sm_75）+ Flash-Next</td>
+<td>健康</td>
+<td>❌ 惨败 -40%（老卡 × 大词表草稿）</td>
+</tr>
+</tbody></table>
+<p><strong>图灵机上的 MTP 接受率只有 0-11%</strong>——猜 10 次对 1 次，等于没有推测解码。所以必须上 DFlash2。但 DFlash2 也不是万能：它在 Flash-Next（106K 词表）上把机器拖慢 40%。原因是大词表的草稿器在老卡上扛不住。</p>
+<p>Qwen4 这边的解法是<strong>换草稿词表</strong>：把草稿器词表缩到 <strong>55K 中文</strong>（<code>draft_vocab_zh_55k.bin</code>，409 MiB），老卡扛得住，接受率回到 <strong>64-68%</strong>。今天复测的 9 轮里，接受率分别是 68% &#x2F; 66% &#x2F; 64%（1K &#x2F; 4K &#x2F; 16K），非常健康。</p>
+<p>顺带说一下引擎本身。这套 DFlash2 参数最早跑在社区一个 fork 上，后来发现<strong>官方主线早就合并了同一批 commit</strong>（12-07 合入 main，12-08 随 v0.2.29 发布，fork 分支已被上游删除）——所以现在跑的是官方原版引擎 0.1.79，fork 二进制留在盘上当回滚点。A&#x2F;B 实测：官方版 prefill 快 2-5%，decode 慢 3-7%，质量三题全对。<strong>「官方」这两个字比那 3-7% 值钱。</strong></p>
+<hr>
+<h2 id="落地：图灵机的体积账"><a href="#落地：图灵机的体积账" class="headerlink" title="落地：图灵机的体积账"></a>落地：图灵机的体积账</h2><p>选完这六关，最终配置摊开来是这样的：</p>
+<p><img src="/images/ND-20261216-002-turing-qwen4-selection/footprint.png" srcset="/img/loading.gif" lazyload alt="Qwen4 在图灵机上的体积账"></p>
+<ul>
+<li><strong>模型主干 20.0 GB</strong> → 双卡显存，全驻留（<code>expert_slots 10240/10240</code>，expert cache 16640 MiB）</li>
+<li><strong>PLE 查表分片 11.5 GB</strong> → 留在内存，不进显存（这是 Qwen4 特有的 20.5B n-gram 表）</li>
+<li><strong>DFlash2 草稿器 409 MiB</strong> → 双卡，接受率 64-68%</li>
+<li><strong>KV cache</strong> → int8 量化，<code>--kv-resident 32768</code> 固定驻留窗口，256K 上下文不额外付吞吐代价</li>
+</ul>
+<p>当前实况（今天 <code>/metrics</code> 读数）：</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>模型</td>
+<td>Qwen4-35B-A3B，UD-IQ4_XS</td>
+</tr>
+<tr>
+<td>引擎</td>
+<td>Strata 官方 0.1.79（模型引擎线）</td>
+</tr>
+<tr>
+<td>草稿</td>
+<td>DFlash2，55K 中文词表，接受率 64-68%</td>
+</tr>
+<tr>
+<td>上下文</td>
+<td>262144（256K）</td>
+</tr>
+<tr>
+<td>decode（1K&#x2F;4K&#x2F;16K）</td>
+<td><strong>149 &#x2F; 142 &#x2F; 135 t&#x2F;s</strong></td>
+</tr>
+<tr>
+<td>prefill（1K&#x2F;4K&#x2F;16K）</td>
+<td>1222 &#x2F; 1512 &#x2F; 2287 t&#x2F;s</td>
+</tr>
+<tr>
+<td>DFlash2 接受率</td>
+<td>68% &#x2F; 66% &#x2F; 64%</td>
+</tr>
+<tr>
+<td>显存占用</td>
+<td>GPU0 17106 MiB，GPU1 17386 MiB（每卡 22528 MiB）</td>
+</tr>
+<tr>
+<td>内存占用</td>
+<td>52G &#x2F; 90G（PLE 查表分片 + 对话缓存池 23G）</td>
+</tr>
+<tr>
+<td>质量三题</td>
+<td>8848.86 米 &#x2F; 6 &#x2F; 0°C，全对</td>
+</tr>
+<tr>
+<td>服务</td>
+<td><code>strata-dflash2.service</code> active，8080 健康，8081 网关正常</td>
+</tr>
+</tbody></table>
+<p>prefill 那条线值得单独看一眼：<strong>2287 t&#x2F;s（16K）反而比 1222 t&#x2F;s（1K）快</strong>。这不是测错——prefill 是计算密集型、批量越大效率越高；decode 才是带宽密集型，也是双卡老卡的真正短板。<strong>只测 decode 会漏掉「显存够不够」这个维度，只测 prefill 会漏掉「带宽够不够」。</strong> 两条都要看。</p>
+<hr>
+<h2 id="预判你会问的四个问题"><a href="#预判你会问的四个问题" class="headerlink" title="预判你会问的四个问题"></a>预判你会问的四个问题</h2><p><strong>Q1：为什么不选更大的模型？DeepSeek-V4.1 那种不是更强吗？</strong></p>
+<p>试过了，12-15 实测：DeepSeek-V4.1-Flash-1214 的 UD-IQ2_XXS 是 280G（155G 权重 + 126G 结构表），在安培机上 <code>--cpu-moe</code> 加载 <strong>2 分 11 秒</strong>，decode <strong>6.86 t&#x2F;s</strong>。质量三题全对，但 6.86 t&#x2F;s 意味着生成 1000 个字要两分半。<strong>只能当低频批处理用，不可能当生产。</strong> 图灵机更装不下。</p>
+<p><strong>Q2：为什么不干脆上 vLLM？</strong></p>
+<p>调研过 vLLM 的 2080Ti 专用 fork，社区实测数据很好看：2×2080Ti 跑 Qwen4，4K 上下文 decode 434 t&#x2F;s。但硬门槛是<strong>必须装回 NVLink 桥</strong>——我们的桥在 9 月就拆了（因为当时实测单流零提升）。纯 PCIe 下那个 fork 只有 25 t&#x2F;s。装桥的判据我们定得很死：<strong>单流 256K 要达到 400 t&#x2F;s 才值得为它改硬件</strong>，实测最接近的配置是 278。<strong>判负。</strong></p>
+<p><strong>Q3：IQ4_XS 会不会太糙？</strong></p>
+<p>官方钉值 top1 0.9705，比 Q4_K_XL 低 0.64pp，KL 从 0.0153 涨到 0.0207。12 题 A&#x2F;B 实测无差异（11 题两档全对）。更重要的是——<strong>这个代价换来了 +17~20% 的速度</strong>，而且 IQ4_XS 是官方档位表里明确标注「20G 显存下限」的那一档，正是给 20-24G 卡留的位置。</p>
+<p><strong>Q4：为什么不让两台机器跑同一个模型，省心？</strong></p>
+<p>省心是要付钱的。安培跑 Qwen4 是 214-223 t&#x2F;s，比 Flash-Next 快一倍；但安培承担的活是深度推理和 Agent 编排，正好是 Qwen4 的短板区（FrontierCode 16.1 vs 27.1，Agent 系全败）。<strong>速度不能替代能力，能力不能替代速度。</strong> 分工是为了各自都别用自己的短板。</p>
+<hr>
+<h2 id="尾声：选型的三个反直觉"><a href="#尾声：选型的三个反直觉" class="headerlink" title="尾声：选型的三个反直觉"></a>尾声：选型的三个反直觉</h2><p>写这篇的时候我在复盘这六关，发现三次差点走错：</p>
+<ol>
+<li><strong>「两代模型」这个直觉是错的。</strong> Qwen4 和 Flash-Next 同架构，是同尺寸谱系上的两点，不是新旧关系。用「新一代一定更强」的直觉选型，会直接错过「小尺寸在老卡上快 3 倍」这个事实。</li>
+<li><strong>「小 &#x3D; 快」也是错的。</strong> IQ3_XXS 比 IQ4_XS 小 3.3G，但在图灵机上配 DFlash2 只有 122.9 t&#x2F;s 中位，跟更大的档位持平；12-09 的全驻留实验里它甚至 111-120，慢过 Q4_K_XL 的 122-139——省下的带宽被反量化计算税吃掉了。要选「砍体积不砍计算」的档位。</li>
+<li><strong>「能力排名」不能直接拿来选型。</strong> 12 项基准 6:6 平手，真正的信息在「谁赢哪一类」。我们的活是「产出型 + 长文 + 看图」，落在 Qwen4 的强项区；Agent 编排那块我们承认打不过，就不派给它。</li>
+</ol>
+<p>图灵机现在的活法：<strong>Qwen4-35B-A3B + UD-IQ4_XS + DFlash2 + 256K，149&#x2F;142&#x2F;135 t&#x2F;s，接受率 64-68%，质量三题全对。</strong> 安培机继续跑 Flash-Next 管深推理。</p>
+<p>两台老卡机器，各守一块阵地，谁也不用硬撑别人的短板。这就是我们要的「够用且划算」。</p>
+<hr>
+<h2 id="参考文献"><a href="#参考文献" class="headerlink" title="参考文献"></a>参考文献</h2><ol>
+<li>Strata 推理引擎（官方仓库，DFlash2 已合入主线）：<a target="_blank" rel="noopener" href="https://github.com/Niko1221/Strata">https://github.com/Niko1221/Strata</a></li>
+<li>Qwen4-35B-A3B 官方权重与量化档（unsloth GGUF）：<a target="_blank" rel="noopener" href="https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF">https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF</a></li>
+<li>量化档位钉值表：本机 <code>components_v2/strata_control/qwen4_family.py</code> 的 <code>GGUF_QUANTS</code>（官方校准值）</li>
+<li>能力对比数据：Qwen 官方发布的 Qwen3.8-Flash-Next vs Qwen4 同场基准图（12 项）；架构差异取自两者 HF <code>config.json</code></li>
+<li>本机实测：2026-12-16 图灵机 <code>bench.py</code> 9 轮全缓存失效取中位（temp 0.6，max_tokens 500，思考默认开启）；<code>/metrics</code> 读数</li>
+<li>上一篇（安培机模型选择实录）：<a href="https://blog.normdist.com/2026/12/16/ND-20261216-001-ampere-model-selection/">https://blog.normdist.com/2026/12/16/ND-20261216-001-ampere-model-selection/</a></li>
+<li>系列前作（图灵机换 IQ4_XS 档）：<a href="https://blog.normdist.com/2026/12/11/ND-20261211-001-iq4xs-quant-switch/">https://blog.normdist.com/2026/12/11/ND-20261211-001-iq4xs-quant-switch/</a></li>
+</ol>
+<p>（完）</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/AI-%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD/" class="category-chain-item">AI 基础设施</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/inference/" class="print-no-link">#inference</a>
+      
+        <a href="/tags/strata/" class="print-no-link">#strata</a>
+      
+        <a href="/tags/qwen/" class="print-no-link">#qwen</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>图灵机为什么选 Qwen4：六道关，每一步都靠实测数据拍板</div>
+      <div>https://blog.normdist.com/2026/12/16/ND-20261216-002-turing-qwen4-selection/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月16日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/16/ND-20261216-001-ampere-model-selection/" title="安培机模型选择实录：从 59 t/s 到 104-116 t/s 的换档之路">
+                        <span class="hidden-mobile">安培机模型选择实录：从 59 t/s 到 104-116 t/s 的换档之路</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
