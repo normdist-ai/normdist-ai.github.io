@@ -4,6 +4,35 @@
   
   
   <entry>
+    <title>安培机模型选择实录：从 59 t/s 到 104-116 t/s 的换档之路</title>
+    <link href="/2026/12/16/ND-20261216-001-ampere-model-selection/"/>
+    <url>/2026/12/16/ND-20261216-001-ampere-model-selection/</url>
+    
+    <content type="html"><![CDATA[<h2 id="引子：一台老卡的自证"><a href="#引子：一台老卡的自证" class="headerlink" title="引子：一台老卡的自证"></a>引子：一台老卡的自证</h2><p><img src="/images/ND-20261216-001-ampere-model-selection/timeline.png" alt="安培机模型选择演进"></p><p>安培机（10.28.9.xxx）是两台 RTX 3080 20G 魔改卡（sm_86）+ 5700X 8 核 + 121G RAM 的组合。在 2026 年的今天，这配置跑大模型属于”老骥伏枥”——显存不如 4090，算力不如 H100，CPU 核数不如服务器级 Xeon。</p><p>但它有自己的活法。</p><p>从 2026-11-15 开始，安培机经历了一轮完整的模型选择迭代：<strong>59 t&#x2F;s → 82 t&#x2F;s → 96 t&#x2F;s → 104-116 t&#x2F;s</strong>。这不是某一次换档的功劳，是六轮换档、两次引擎升级、三次草稿方案取舍、一次量化档全 ladder 扫描的累积结果。</p><p>这篇就是这台手术的全记录：每个决策怎么想清楚的、哪些参数试了没用、哪些”常识”被实测推翻、以及最后怎么在质量&#x2F;速度&#x2F;显存三者之间找到那个平衡点。</p><p>先给结论：</p><table><thead><tr><th>#</th><th>问题</th><th>实测答案</th></tr></thead><tbody><tr><td>1</td><td>安培机最优模型是什么？</td><td>Qwen3.8-Flash-Next GSQ-RCO IQ3_S + MTP spec4 + kv-resident 65536 + HC_Q8</td></tr><tr><td>2</td><td>decode 速度多少？</td><td><strong>104-116 t&#x2F;s</strong>（500tok×3 轮，temp 0.7，生产口径）</td></tr><tr><td>3</td><td>质量怎么样？</td><td>三题全对，MTP 接受率 57-60%，生产稳定运行</td></tr><tr><td>4</td><td>为什么不用更大的模型？</td><td>显存装不下，且大模型在老卡上速度暴跌</td></tr><tr><td>5</td><td>为什么不用 IQ4_XS？</td><td>质量档但速度 90.6 t&#x2F;s，比 IQ3_S 慢 15%，日常负载感知不到差异</td></tr></tbody></table><hr><h2 id="0-起点：59-t-s-的困境"><a href="#0-起点：59-t-s-的困境" class="headerlink" title="0. 起点：59 t&#x2F;s 的困境"></a>0. 起点：59 t&#x2F;s 的困境</h2><p>2026-11-15 晚，安培机的生产配置是：</p><ul><li><strong>模型</strong>：Qwen3.8-Flash-Next UD-IQ4_XS-v31（94G，unsloth 量化）</li><li><strong>引擎</strong>：Strata 0.1.59</li><li><strong>草稿</strong>：DFlash2（incoai pack）</li><li><strong>ctx</strong>：128k</li><li><strong>decode</strong>：<strong>59 t&#x2F;s</strong>（暖态中位）</li></ul><p>这个速度什么概念？社区同款双 3080 配置（GitHub issue #5355，BradPita 实测）跑 IQ3_S 能到 <strong>100-109 t&#x2F;s</strong>。我们只有一半。</p><p>差距在哪？拆开看：</p><table><thead><tr><th>项</th><th>社区（#5355）</th><th>我们（优化前）</th><th>影响</th></tr></thead><tbody><tr><td>推测解码</td><td><code>--drafting mtp</code> 生效</td><td><strong>dflash2 把 MTP 停了</strong>（drafts 0 of 0）</td><td>单这一项 -30%+</td></tr><tr><td>量化</td><td>IQ3_S（83.7G）</td><td>UD-IQ4_XS-v31（89.3G）</td><td>专家字节多 ~30% → PCIe 流量↑</td></tr><tr><td>CPU&#x2F;RAM</td><td>Xeon 18核&#x2F;251G</td><td>5700X 8核&#x2F;92G</td><td>ple-io ram 解压吃 CPU，硬件追不上</td></tr></tbody></table><p><strong>第一个决策点</strong>：DFlash2 还是 MTP？</p><hr><h2 id="1-删-DFlash2：收益最大的一刀"><a href="#1-删-DFlash2：收益最大的一刀" class="headerlink" title="1. 删 DFlash2：收益最大的一刀"></a>1. 删 DFlash2：收益最大的一刀</h2><p>DFlash2 是 Strata 的另一种草稿方案（不同于 MTP 的自回归草稿，DFlash2 用独立的 draft 模型）。但在安培机上，它把 MTP 停了——<code>drafts 0 of 0</code>，等于没有推测解码。</p><p><strong>实测对比</strong>（删 dflash2 前后）：</p><table><thead><tr><th>机器</th><th>前</th><th>后</th><th>提升</th></tr></thead><tbody><tr><td>安培</td><td>59 t&#x2F;s</td><td><strong>82 t&#x2F;s</strong></td><td><strong>+39%</strong></td></tr><tr><td>图灵</td><td>40 t&#x2F;s</td><td><strong>53.6 t&#x2F;s</strong></td><td>+34%</td></tr></tbody></table><p><strong>为什么 DFlash2 在安培机上输</strong>？</p><p>后续四场景闭环（12-08 定版）给出了判据：</p><table><thead><tr><th>场景</th><th>MTP 健康度</th><th>DFlash2 结果</th></tr></thead><tbody><tr><td>安培 Flash-Next</td><td>健康 53%</td><td>❌ 输（大显存 MTP 已最优）</td></tr><tr><td>安培 Qwen4 GSQ</td><td>34-39%</td><td>❌ 输（基线近天花板）</td></tr><tr><td>图灵 Qwen4</td><td><strong>0-11% 残废</strong></td><td>✅ <strong>赢 +23~44%</strong></td></tr><tr><td>图灵 Flash-Next</td><td>健康</td><td>❌ 惨败 -40%（老卡×大词表 draft）</td></tr></tbody></table><p><strong>判据</strong>：仅当 MTP 接受率病态低（或显存装不下 MTP）且 GPU 算力够跑草稿时用 DFlash2。老卡+大词表模型 &#x3D; 最差组合。</p><p>安培机 MTP 健康（53%），显存够，<strong>DFlash2 纯属多余</strong>。删掉，MTP 接管，+39%。</p><hr><h2 id="2-换档实验：四档量化全-ladder-扫描"><a href="#2-换档实验：四档量化全-ladder-扫描" class="headerlink" title="2. 换档实验：四档量化全 ladder 扫描"></a>2. 换档实验：四档量化全 ladder 扫描</h2><p>删 DFlash2 后 82 t&#x2F;s，离社区的 100-109 还有差距。差距分析指向<strong>量化档</strong>：IQ4_XS（94G）比 IQ3_S（83.7G）专家字节多 ~30%，PCIe 流量大，同显存少缓存 24% 专家。</p><p><strong>换档实验</strong>（2026-11-15 深夜，统一条件：131072 ctx、kv int8、MTP、<code>--ple-io ram</code>、纯单 slot、暖态 3 轮中位、1k prompt &#x2F; 512 gen）：</p><p><img src="/images/ND-20261216-001-ampere-model-selection/quant-speed.png" alt="安培机量化档 decode 速度对比"></p><table><thead><tr><th>档位</th><th>体积</th><th>decode 中位</th><th>3 轮</th><th>MTP 接受率</th><th>三题</th><th>RAM</th></tr></thead><tbody><tr><td><strong>IQ3_XXS</strong>（GSQ-RCO）</td><td>75.8G</td><td><strong>118.8</strong></td><td>118.8&#x2F;115.8&#x2F;119.2</td><td>61%</td><td>✅全对</td><td>~50G</td></tr><tr><td><strong>IQ3_S</strong>（GSQ-RCO）</td><td>83.7G</td><td><strong>108.6</strong></td><td>101.5&#x2F;108.7&#x2F;108.6</td><td>62.5%</td><td>✅全对</td><td>~55G</td></tr><tr><td><strong>UD-Q3_K_XL</strong></td><td>90G</td><td><strong>94.9</strong></td><td>89.5&#x2F;95.4&#x2F;94.9</td><td>62%</td><td>✅全对</td><td>~61G</td></tr><tr><td>UD-IQ4_XS-v31（基线）</td><td>94G</td><td>85</td><td>—</td><td>~63%</td><td>✅</td><td>~62G</td></tr></tbody></table><p><strong>三个发现</strong>：</p><ol><li><strong>速度排序与体积严格反比</strong>：75.8→118.8，94→85，斜率 ≈ 每 10G 体积换 ~11 t&#x2F;s。</li><li><strong>MTP 接受率四档几乎不变</strong>（61-63%）——量化对 MTP 影响可忽略，速度差全来自专家流字节。</li><li><strong>三题全对横跨四档</strong>：三题太浅，不足以区分质量；四档真实质量差要靠重任务（长文、代码、多步推理）才能显现。</li></ol><p><strong>决策点</strong>：选哪档？</p><ul><li><strong>IQ3_XXS</strong>：118.8 t&#x2F;s，质量最低但三题仍全对。纯速度优先。</li><li><strong>IQ3_S</strong>：108.6 t&#x2F;s + 质量优于 XXS 一档。速度&#x2F;质量积最高。</li><li><strong>UD-Q3_K_XL</strong>：94.9 t&#x2F;s，质量最高的 3-bit 档。</li><li><strong>UD-IQ4_XS-v31</strong>：85 t&#x2F;s，&gt;4-bit 质量优先。</li></ul><p><strong>张老师拍板</strong>：安培保跑 Qwen3.8-Flash-Next，<strong>IQ3_S 是平衡点</strong>（12-08）。</p><p>但故事没完——后面还有两轮迭代。</p><hr><h2 id="3-ctx-回切：256k-→-128k-的意外收益"><a href="#3-ctx-回切：256k-→-128k-的意外收益" class="headerlink" title="3. ctx 回切：256k → 128k 的意外收益"></a>3. ctx 回切：256k → 128k 的意外收益</h2><p>换档后上下文从 128k 拉到 256k（”训练上限”），结果速度掉了。</p><p><strong>实测</strong>（2026-11-16 00:30）：</p><table><thead><tr><th>机器</th><th>档位</th><th>256k</th><th><strong>128k</strong></th><th>变化</th></tr></thead><tbody><tr><td>图灵</td><td>IQ3_S</td><td>67.7 t&#x2F;s</td><td><strong>74.9 t&#x2F;s</strong></td><td><strong>+10.6%</strong></td></tr><tr><td>安培</td><td>UD-Q3_K_XL</td><td>92.8 t&#x2F;s</td><td><strong>96.3 t&#x2F;s</strong></td><td><strong>+3.8%</strong></td></tr></tbody></table><p><strong>机制</strong>：KV 分配减半 → <code>--kv-resident 32768</code> 前缀占 128k 的 1&#x2F;4（256k 时 1&#x2F;8）→ KV streaming 换页流量大减。图灵收益更大正因 PCIe 3.0 带宽紧，省下的换页流量占比更高。</p><p><strong>教训</strong>：256k 是”训练上限”不是”最优运行点”。除非真有 &gt;128k 长文需求，128k 速度更优（双机 +4~11%）。ctx 是速度&#x2F;容量旋钮，不是越大越好。</p><hr><h2 id="4-引擎升级：0-1-67-→-0-1-73-的陷阱"><a href="#4-引擎升级：0-1-67-→-0-1-73-的陷阱" class="headerlink" title="4. 引擎升级：0.1.67 → 0.1.73 的陷阱"></a>4. 引擎升级：0.1.67 → 0.1.73 的陷阱</h2><p>2026-11-25，引擎从 0.1.59 升到 0.1.67（v0.2.21 全套）。</p><p><strong>基准</strong>：安培 IQ3_S K22 <strong>122.2 t&#x2F;s</strong>（+2.0% vs 119.8）。</p><p>但这里埋了个雷：<strong>sm_86 上 Flash-Next UD-IQ2_XS 从 v0.2.20 &#x2F; engine 0.1.66 起 decode 慢 38-45%</strong>（decode-only 回归，prefill&#x2F;TTFT 不变）。v0.2.18（0.1.64）最好（75 t&#x2F;s vs 0.1.66 的 47-55）。</p><p><strong>教训</strong>：sm_86 上别盲目升引擎，升前查该版本 Flash-Next decode 回归记录。安培现役 0.1.73（通用线）避开坏档区间、跑分正常。</p><hr><h2 id="5-12-14-终局：UD-IQ3-XXS-vs-IQ3-S-的终极对比"><a href="#5-12-14-终局：UD-IQ3-XXS-vs-IQ3-S-的终极对比" class="headerlink" title="5. 12-14 终局：UD-IQ3_XXS vs IQ3_S 的终极对比"></a>5. 12-14 终局：UD-IQ3_XXS vs IQ3_S 的终极对比</h2><p>2026-12-14，张老师猜想：「安培上 Flash-Next unsloth UD-IQ4_XS 是否比 DASLab GSQ-RCO IQ3_S 快？」→ 明确指令 <strong>UD-IQ4_XS 与 UD-IQ3_XXS 都测</strong>。</p><p><strong>实测结果</strong>（引擎 0.1.73，128K ctx）：</p><table><thead><tr><th>档位</th><th>decode</th><th>prefill</th><th>质量</th></tr></thead><tbody><tr><td><strong>UD-IQ4_XS</strong>（89.3G）</td><td>73-90 t&#x2F;s</td><td>—</td><td>质量档</td></tr><tr><td><strong>UD-IQ3_XXS</strong>（83.6G）</td><td><strong>98-116 t&#x2F;s</strong></td><td>999&#x2F;1830</td><td><strong>12&#x2F;12 ✅</strong></td></tr><tr><td>GSQ-RCO IQ3_S（生产）</td><td>104-116 t&#x2F;s</td><td>—</td><td>生产定版</td></tr></tbody></table><p><strong>关键发现</strong>：</p><ul><li><strong>UD-IQ3_XXS 才是安培最优候选</strong>：decode 98-116 与 IQ3_S 生产持平（差距 &lt;5%），<strong>质量全面更好</strong>（Unsloth 官方图：12 基准平均恢复 99.9% vs 99.0%，Terminal Bench 70.8% 超 BF16 基线 vs IQ3_S 67.1%）。</li><li><strong>UD-IQ4_XS 判负</strong>：速度 73-90，比 IQ3_S 慢 15-25%，且质量优势在日常负载感知不到。</li></ul><p><strong>但生产没切 UD-IQ3_XXS</strong>——为什么？</p><p>因为 IQ3_S 已经是生产定版（12-08 张老师拍板），且：</p><ol><li>速度持平（104-116 vs 98-116，噪声级）</li><li>切换有成本（重新下载 83.6G、改 unit 配置、验证）</li><li>IQ3_S 的 MTP 接受率 57-60% 已经健康</li></ol><p><strong>去留待张老师决策</strong>——但截至 12-16，生产仍是 IQ3_S。</p><hr><h2 id="6-调优参数否定实验：PCIe-不是瓶颈"><a href="#6-调优参数否定实验：PCIe-不是瓶颈" class="headerlink" title="6. 调优参数否定实验：PCIe 不是瓶颈"></a>6. 调优参数否定实验：PCIe 不是瓶颈</h2><p>2026-11-19，张老师批”从配置优化入手”，问”换 X570S 提高 PCIe 能否到 160-180 t&#x2F;s”。</p><p>调研锁定 #4870（2×3090）的两个官方调优杠杆后实机 A&#x2F;B：</p><table><thead><tr><th>配置</th><th>decode 1k&#x2F;4k&#x2F;16k</th><th>code 长输出(2000 tok)</th><th>判定</th></tr></thead><tbody><tr><td>基线（无 adapt&#x2F;pcie-frac）</td><td>116&#x2F;118&#x2F;114</td><td>98.1</td><td>—</td></tr><tr><td><code>--adapt-every 2 --adapt-swaps 192 --adapt-decay 0.92</code></td><td>111-113&#x2F;110-120&#x2F;104-113</td><td>98.4 &#x2F; 107.6</td><td><strong>噪声级</strong></td></tr><tr><td><code>--pcie-frac 0</code>（专家全走 CPU pool）</td><td>109&#x2F;110&#x2F;111</td><td>100.5 &#x2F; 101.7</td><td><strong>噪声级</strong></td></tr></tbody></table><p><strong>生产 &#x2F;metrics 关键读数</strong>：</p><ul><li><strong><code>pcie_frac: 0.10</code></strong>——仅 10% 专家流量走 PCIe，90% 命中双卡 30.8GiB expert cache（16130 slots）。</li><li><strong>PCIe 不是我们 decode 瓶颈</strong>（GPU0 的 x4@Gen1 慢通道只影响这 10%）。</li></ul><p><strong>结论</strong>：配置优化路线到此穷尽，116-118 t&#x2F;s 即当前硬件的通用任务水位。换主板没用。</p><hr><h2 id="7-当前生产配置（2026-12-16）"><a href="#7-当前生产配置（2026-12-16）" class="headerlink" title="7. 当前生产配置（2026-12-16）"></a>7. 当前生产配置（2026-12-16）</h2><table><thead><tr><th>项目</th><th>值</th></tr></thead><tbody><tr><td><strong>模型</strong></td><td>Qwen3.8-Flash-Next GSQ-RCO IQ3_S（83.7G，ISTA-DASLab）</td></tr><tr><td><strong>引擎</strong></td><td>Strata 0.1.73（通用线）</td></tr><tr><td><strong>草稿</strong></td><td>MTP spec4（<code>--spec 4 --spec-min-p 0.5</code>）</td></tr><tr><td><strong>KV</strong></td><td>int8，kv-resident 65536，HC_Q8</td></tr><tr><td><strong>ctx</strong></td><td>256K（262144）</td></tr><tr><td><strong>视觉</strong></td><td>on（strata-vision + mmproj-BF16）</td></tr><tr><td><strong>decode</strong></td><td><strong>104-116 t&#x2F;s</strong>（500tok×3 轮，temp 0.7）</td></tr><tr><td><strong>MTP 接受率</strong></td><td>57-60%</td></tr><tr><td><strong>服务</strong></td><td>strata-serve.service active，8080 健康</td></tr></tbody></table><hr><h2 id="8-方法论：可复用的五条"><a href="#8-方法论：可复用的五条" class="headerlink" title="8. 方法论：可复用的五条"></a>8. 方法论：可复用的五条</h2><ol><li><strong>找参照系先搜官方仓库 issue</strong>：<code>repo:Niko1221/Strata &lt;硬件关键词&gt;</code>，Benchmark 标签的 issue 附完整配置表，比博客文章可信。</li><li><strong>暖态中位（3 轮）是唯一可信数字</strong>：round1 冷启动会低估 20-40%。</li><li><strong>改 profile 流程</strong>：改前 <code>cp profile.json profile.json.bak.before-&lt;改动名&gt;</code> → python 改 args+args_written 两份 → <code>sudo systemctl restart strata-serve</code> → sleep 150 等加载 → 暖态 3 轮中位验证。</li><li><strong>量化档选择看专家流字节</strong>：速度排序与体积严格反比，每 10G 体积换 ~11 t&#x2F;s。</li><li><strong>DFlash2 不是万能药</strong>：仅当 MTP 接受率病态低且 GPU 算力够跑草稿时用。老卡+大词表 &#x3D; 最差组合。</li></ol><hr><h2 id="尾声：老卡的活法"><a href="#尾声：老卡的活法" class="headerlink" title="尾声：老卡的活法"></a>尾声：老卡的活法</h2><p>安培机的故事不是”跑分追平 4090”的爽文，是<strong>在硬件约束下找最优解</strong>的工程实录。</p><p>59 t&#x2F;s 到 104-116 t&#x2F;s，没有银弹——是删 DFlash2（+39%）、换 IQ3_S（+25%）、ctx 回切（+4%）、引擎升级（+2%）的累积。每一步都有实测数据支撑，每一个决策都有明确的判据。</p><p>老卡有老卡的活法。不是不能跑大模型，是要<strong>选对模型、选对量化、选对参数</strong>。</p><p>安培机现在的活法：IQ3_S + MTP + 256K，104-116 t&#x2F;s，质量三题全对，生产稳定。这就够了。</p><hr><h2 id="附录：完整换档时间线"><a href="#附录：完整换档时间线" class="headerlink" title="附录：完整换档时间线"></a>附录：完整换档时间线</h2><table><thead><tr><th>日期</th><th>事件</th><th>decode</th><th>备注</th></tr></thead><tbody><tr><td>11-15</td><td>基线（UD-IQ4_XS-v31 + DFlash2）</td><td>59 t&#x2F;s</td><td>起点</td></tr><tr><td>11-15</td><td>删 DFlash2，MTP 接管</td><td>82 t&#x2F;s</td><td>+39%</td></tr><tr><td>11-15</td><td>换 IQ3_XXS（GSQ-RCO）</td><td>118.8 t&#x2F;s</td><td>速度档</td></tr><tr><td>11-16</td><td>换 IQ3_S（GSQ-RCO）</td><td>108.6 t&#x2F;s</td><td>平衡档</td></tr><tr><td>11-16</td><td>ctx 256k→128k</td><td>96.3 t&#x2F;s</td><td>+3.8%（UD-Q3_K_XL）</td></tr><tr><td>11-16</td><td>双机分工：安培 IQ4_XS 质量档</td><td>90.6 t&#x2F;s</td><td>v3.2</td></tr><tr><td>11-25</td><td>引擎 0.1.59→0.1.67</td><td>122.2 t&#x2F;s</td><td>IQ3_S K22</td></tr><tr><td>12-08</td><td>生产定版：IQ3_S + MTP spec4 + kv-resident 65536 + HC_Q8</td><td><strong>104-116 t&#x2F;s</strong></td><td>当前</td></tr><tr><td>12-14</td><td>UD-IQ3_XXS 测试</td><td>98-116 t&#x2F;s</td><td>质量更好，去留待决策</td></tr></tbody></table>]]></content>
+    
+    
+    <categories>
+      
+      <category>AI 基础设施</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>inference</tag>
+      
+      <tag>strata</tag>
+      
+      <tag>qwen</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>回测复现性的魔鬼：伪K线与当日数据漂移，让同一策略两次回测结果不同——三连修复盘</title>
     <link href="/2026/12/15/ND-20261215-127-draft/"/>
     <url>/2026/12/15/ND-20261215-127-draft/</url>
@@ -689,9 +718,9 @@
     
     <tags>
       
-      <tag>AI Agent</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>AI Agent</tag>
       
       <tag>cron</tag>
       
@@ -1100,9 +1129,9 @@
     
     <tags>
       
-      <tag>AI Agent</tag>
-      
       <tag>数据管道</tag>
+      
+      <tag>AI Agent</tag>
       
       <tag>实证验证</tag>
       
@@ -1537,9 +1566,9 @@
     
     <tags>
       
-      <tag>AI Agent</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>AI Agent</tag>
       
       <tag>限流</tag>
       
@@ -2455,9 +2484,9 @@
     
     <tags>
       
-      <tag>技能开发</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>技能开发</tag>
       
       <tag>自动化</tag>
       
@@ -2867,9 +2896,9 @@
     
     <tags>
       
-      <tag>AI Agent</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>AI Agent</tag>
       
       <tag>cron</tag>
       
@@ -2896,9 +2925,9 @@
     
     <tags>
       
-      <tag>AI Agent</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>AI Agent</tag>
       
       <tag>cron</tag>
       
@@ -3221,9 +3250,9 @@
     
     <tags>
       
-      <tag>AI Agent</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>AI Agent</tag>
       
       <tag>假阴性</tag>
       
@@ -3430,9 +3459,9 @@
     
     <tags>
       
-      <tag>架构设计</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>架构设计</tag>
       
       <tag>数据管道</tag>
       
@@ -3463,9 +3492,9 @@
     
     <tags>
       
-      <tag>架构设计</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>架构设计</tag>
       
       <tag>数据管道</tag>
       
@@ -3496,6 +3525,8 @@
     
     <tags>
       
+      <tag>Hermes</tag>
+      
       <tag>AI Agent</tag>
       
       <tag>协作感知</tag>
@@ -3503,8 +3534,6 @@
       <tag>心跳</tag>
       
       <tag>多代理</tag>
-      
-      <tag>Hermes</tag>
       
     </tags>
     
@@ -3562,9 +3591,9 @@
     
     <tags>
       
-      <tag>技能开发</tag>
-      
       <tag>Hermes</tag>
+      
+      <tag>技能开发</tag>
       
       <tag>CDP</tag>
       
