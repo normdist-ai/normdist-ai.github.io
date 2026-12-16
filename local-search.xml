@@ -33,6 +33,39 @@
   
   
   <entry>
+    <title>RSI 公式写反：rs=loss/gain 一行代码让 RSI 镜像了几个月——一个除零保护引发的排查</title>
+    <link href="/2026/12/16/ND-20261216-128-rsi-formula-mirror/"/>
+    <url>/2026/12/16/ND-20261216-128-rsi-formula-mirror/</url>
+    
+    <content type="html"><![CDATA[<p>胜率 61%、年化 28%、最大回撤 9%——这是修复前那份回测报告的原始读数。区间、标的和成本假设都写在旧报告里，而那份报告如今整份作废，所以这三个数在文内没有可复核的来源链。我照样把它们放在开头，是因为它们就是案发现场的原样：抹掉它们，这故事就没了分量。</p><p>三个月后我才发现，这个策略每一次「RSI 超卖买入」，市场上都处在超买。</p><p>根因是一行代码：<code>rs = loss / gain</code>。分子分母写反了。更麻烦的是，它不是随机误差，而是一个精确的镜像关系——我这几个月的每一个指标读数，都是真值的补集。</p><p>先把结论摆出来：<strong>指标层的 bug 比策略层的 bug 难发现得多，因为它不报错，它只是把你的判断整个翻个面。</strong> 而它有一个非常干净的指纹：$RSI_{错} + RSI_{对} &#x3D; 100$。</p><h2 id="胜率-61-的「宝藏策略」，是怎么反着买的"><a href="#胜率-61-的「宝藏策略」，是怎么反着买的" class="headerlink" title="胜率 61% 的「宝藏策略」，是怎么反着买的"></a>胜率 61% 的「宝藏策略」，是怎么反着买的</h2><p>策略本身很朴素：RSI(14) 跌破 30 买入，升破 70 卖出，单标的、日线、收盘价成交。回测跑完，各项指标都挺好看，参数网格搜出来的最优解在当时看着也挺像回事。</p><p>真正让我起疑的是一个很小的动作。某天我想肉眼确认信号点的位置，就把 RSI 画在 K 线下面。结果所有标着「超卖买入」的箭头，全都扎在价格快速拉升、涨幅远多于跌幅的位置——按任何一本教科书的说法，那儿都该是超买区。</p><p>当时的第一反应不是「策略选点真准」，而是「图大概画错了」——坐标轴串位、RSI 和收盘价错开一根，都是常见事故。于是我把 RSI 单独拉出来核数值：曲线规规矩矩待在 0 到 100 之间，该跌破 30 的地方也确实跌破 30 了。图没错，数值也没错。那只剩一种可能——「跌破 30」这个条件，代表的根本不是我以为的意思。</p><h2 id="先把正确的算法摆正：RSI-只有三个数和一个除法"><a href="#先把正确的算法摆正：RSI-只有三个数和一个除法" class="headerlink" title="先把正确的算法摆正：RSI 只有三个数和一个除法"></a>先把正确的算法摆正：RSI 只有三个数和一个除法</h2><p>RSI 的全部秘密就三样东西：涨的均值、跌的均值、一个除法。方向千万别搞错——<strong>gain 在分子</strong>。</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python">delta = close.diff()<br>gain  = delta.clip(lower=<span class="hljs-number">0</span>).to_numpy()      <span class="hljs-comment"># 只留正向变动</span><br>loss  = (-delta.clip(upper=<span class="hljs-number">0</span>)).to_numpy()<br><br>n = <span class="hljs-number">14</span><br>avg_gain = np.full(<span class="hljs-built_in">len</span>(delta), np.nan)<br>avg_loss = np.full(<span class="hljs-built_in">len</span>(delta), np.nan)<br><br><span class="hljs-comment"># Wilder 平滑的递推式等价于 EMA(alpha=1/n)，但种子口径不同：</span><br><span class="hljs-comment"># talib 在第 n 根输出第一个值（前 n 个变动的简单均值），pandas ewm(adjust=False) 用首值起步。</span><br><span class="hljs-comment"># 种子差按 (1 - 1/n)^k 几何衰减，靠预热收敛到 1e-6 得跑两百五十根上下——不如把种子写对、下标对齐。</span><br>avg_gain[n], avg_loss[n] = gain[<span class="hljs-number">1</span>:n+<span class="hljs-number">1</span>].mean(), loss[<span class="hljs-number">1</span>:n+<span class="hljs-number">1</span>].mean()<br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n + <span class="hljs-number">1</span>, <span class="hljs-built_in">len</span>(delta)):          <span class="hljs-comment"># 逐根 Wilder 递推</span><br>    avg_gain[i] = (avg_gain[i-<span class="hljs-number">1</span>] * (n - <span class="hljs-number">1</span>) + gain[i]) / n<br>    avg_loss[i] = (avg_loss[i-<span class="hljs-number">1</span>] * (n - <span class="hljs-number">1</span>) + loss[i]) / n<br><br>rs  = avg_gain / avg_loss          <span class="hljs-comment"># ← 分子永远是 gain</span><br>rsi = <span class="hljs-number">100</span> - <span class="hljs-number">100</span> / (<span class="hljs-number">1</span> + rs)<br></code></pre></td></tr></table></figure><p>语义上也要对齐：RSI 越高代表越强势，70 是超买、30 是超卖。策略本意是低买高卖，可分子分母一旦写反，代码读到的「低 RSI」对应的正是真值的高 RSI——等效于在真正超买的时候买入。方向从第一天起就是反的。</p><h2 id="别信自己的实现，先跟-talib-对一遍"><a href="#别信自己的实现，先跟-talib-对一遍" class="headerlink" title="别信自己的实现，先跟 talib 对一遍"></a>别信自己的实现，先跟 talib 对一遍</h2><p>指标这东西最容易「自洽地错」。我的实现只要跟一个权威参考实现吃同一份数组、对出同样的数，才算过关。</p><p>对齐脚本很短，同一份 <code>data_loader</code> 输出，两边各算一遍：</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> talib, numpy <span class="hljs-keyword">as</span> np<br>ref = talib.RSI(np.asarray(close, dtype=<span class="hljs-built_in">float</span>), timeperiod=<span class="hljs-number">14</span>)<br>mine = my_rsi(close, n=<span class="hljs-number">14</span>)<br>mask = ~np.isnan(ref[<span class="hljs-number">14</span>:])          <span class="hljs-comment"># 前 timeperiod 根是种子区，没有定义，跳过</span><br><span class="hljs-built_in">print</span>(np.<span class="hljs-built_in">abs</span>(ref[<span class="hljs-number">14</span>:][mask] - mine[<span class="hljs-number">14</span>:][mask]).<span class="hljs-built_in">max</span>())<br></code></pre></td></tr></table></figure><p>正确的实现，这个 max 应该落在 $10^{-6}$ 量级。我那次跑出来是 63.8。注意对齐样本和回测样本不是同一段：这段里 RSI’ 没跌破过 30，最大差出现在离 50 最远的那一端，对应 RSI’ 约 81.9。镜像关系下逐点差是 $|2RSI’-100|$，能超过 40 就说明样本至少越过了 30&#x2F;70 两条阈值线中的一条。指标级别的差异，一眼就知道不是精度问题，是逻辑问题。</p><p>顺带一提，这个 1e-6 的前提是种子口径对齐。要是图省事用 <code>ewm(adjust=False)</code> 又不管种子，残差是「初始种子差 × $(1-1&#x2F;14)^k$」——别把衰减系数当成残差本身。要压到 1e-6，需要的根数满足 $k \ge \ln(10^{-6}&#x2F;D_0),&#x2F;,\ln(13&#x2F;14)$：初始差 30 点左右时约 233 根，100 点左右时约 249 根，都是两百多根的量级。所以要么把种子写对，要么把窗口拉到两百五十根以上再比；否则那点残差只是收敛没跑完，不是 bug，别浪费时间追。</p><h2 id="镜像不是噪声：两条曲线相加恒等于-100"><a href="#镜像不是噪声：两条曲线相加恒等于-100" class="headerlink" title="镜像不是噪声：两条曲线相加恒等于 100"></a>镜像不是噪声：两条曲线相加恒等于 100</h2><p>把两个公式展开，事情就非常清楚了。</p><p>正确写法：</p><p>$$RSI &#x3D; 100 - \frac{100}{1 + \frac{G}{L}} &#x3D; \frac{100G}{G+L}$$</p><p>写反之后：</p><p>$$RSI’ &#x3D; 100 - \frac{100}{1 + \frac{L}{G}} &#x3D; \frac{100L}{G+L}$$</p><p>两者相加：$\frac{100G}{G+L} + \frac{100L}{G+L} &#x3D; 100$。</p><p>也就是说，写反的 RSI 不是「乱掉」，而是精确等于 $100 - RSI$。相关系数是 $-1$，逐点相加恒为 100，全样本一致。这个指纹太干净了，一测就中，比任何肉眼看图都靠谱。</p><p>（补一句口径：这个恒等式是在同一份实现里把分子分母对调验出来的，种子完全一致，等式严格成立。跟 talib 跨实现比，只能得到「贴着 100、再加一点种子残差」。）</p><h2 id="三个嫌疑人，只有一个能解释「相加等于-100」"><a href="#三个嫌疑人，只有一个能解释「相加等于-100」" class="headerlink" title="三个嫌疑人，只有一个能解释「相加等于 100」"></a>三个嫌疑人，只有一个能解释「相加等于 100」</h2><p>指标对不上，我一般只列三个嫌疑人，逐个排除。</p><p><strong>嫌疑人 A：平滑口径不同。</strong> 简单滚动均值和 Wilder 平滑确实会差，尤其是前十几根种子值影响明显。但 A 的症状是「形状接近、个别点差几个点」，差值不恒定。我把窗口往后挪 30 根再比，差值还是那条规规矩矩的镜像曲线，不是平滑口径该有的散乱抖动，A 出局。</p><p><strong>嫌疑人 B：数据口径。</strong> 前复权、停牌填充、当日数据漂移，都能让指标面目全非。之前那篇伪K线和数据漂移的排查我就踩过。但这次 B 也出局：talib 和我的实现吃的是同一根 numpy 数组，数据层没有分叉。</p><p><strong>嫌疑人 C：公式写反。</strong> 唯一能解释「全样本相加恒为 100」的嫌疑人。三个里只剩它。</p><h2 id="那行除零保护，成了-bug-的隐身衣"><a href="#那行除零保护，成了-bug-的隐身衣" class="headerlink" title="那行除零保护，成了 bug 的隐身衣"></a>那行除零保护，成了 bug 的隐身衣</h2><p>找到出问题的函数，代码长这样：</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">avg_gain = gains.ewm(alpha=<span class="hljs-number">1</span>/n, adjust=<span class="hljs-literal">False</span>).mean()<br>avg_loss = losses.ewm(alpha=<span class="hljs-number">1</span>/n, adjust=<span class="hljs-literal">False</span>).mean()<br><br><span class="hljs-comment"># 除零保护：avg_gain 归零时给个极大 rs，让 RSI 贴着 100</span><br>rs = np.where(avg_gain == <span class="hljs-number">0</span>, <span class="hljs-number">1e9</span>, avg_loss / avg_gain)   <span class="hljs-comment"># ← 元凶在这一行的分子分母</span><br>rsi = <span class="hljs-number">100</span> - <span class="hljs-number">100</span> / (<span class="hljs-number">1</span> + rs)<br></code></pre></td></tr></table></figure><p>写这段的时候，我看到分母是 <code>avg_gain</code>，担心它归零会出事，于是加了那层 <code>np.where</code> 保护。守卫的位置没错——它挡的正是 <code>loss / gain</code> 的分母。（严格说，numpy 除零默认只告警不抛异常，而且 <code>np.where</code> 不做短路求值，除法照样会算、只是结果被丢掉——这层保护连「挡」都挡不利索。）</p><p>（顺带说明标题里那个「引发」：这行保护不是我发现问题的起点——起点是那张画错的图；它是这行 bug 能在 review 眼皮底下活三个月的起因。）</p><p>但它基本没起作用。<code>ewm(adjust=False)</code> 的首个输出就等于首个输入，所以稳定触发守卫的位置只有种子位：首个变动要是下跌或平盘，<code>avg_gain[0]</code> 就是 0，守卫在那一点命中。往后的递推段里，只要样本出现过任意一个上涨日，<code>avg_gain</code> 就再也不会精确归零——指数加权的历史权重永不为零，talib 那套 Wilder 平滑同样如此，连续 n 天不涨只会让它衰减到大约 $((n-1)&#x2F;n)^n$（n&#x3D;14 时约剩 35%，n 再大也超不过 $1&#x2F;e$）。真要让「连续 n 天不涨 ⇒ 均值为 0」成立，得用简单滚动均值口径的 Cutler’s RSI。</p><p>而种子位那一次的输出几乎就是 100。在 <code>avg_loss &gt; 0</code> 的前提下，<code>avg_gain = 0</code> 时镜像公式输出 100，而 <code>rs = 1e9</code> 输出 $100 - 100&#x2F;(1+10^9) \approx 99.9999999$，两者相差约 $10^{-7}$，低于本文 $10^{-6}$ 的对齐阈值——守卫命中点不会产生可观测误差，它既不制造误差，也不算掩盖偏差。唯一被照顾错的是 <code>avg_gain</code> 和 <code>avg_loss</code> 同时为 0 的整段无波动场景：守卫条件 <code>avg_gain == 0</code> 在那儿同样命中，代码会输出 ≈100，而真值在那一点根本无定义（$100L&#x2F;(G+L)$ 是 $0&#x2F;0$）。守卫在那儿不是没跑，是跑出了一个凭空捏造的数。这层保护其余时间里做的事，就是让这段代码看起来「什么边界都考虑到了」。</p><p><strong>除零保护几乎没跑过，却让 review 的人以为分母风险已经处理完了。</strong></p><p>更坑的是心理效应。这行代码「有保护」。review 的时候眼睛扫到那层 <code>np.where</code>，脑子里标记为「已处理」，就不会再去数分子分母了。而且它不报错——日志干净，异常为零，回测报告一切正常。</p><h2 id="修一行代码，作废三个月的回测"><a href="#修一行代码，作废三个月的回测" class="headerlink" title="修一行代码，作废三个月的回测"></a>修一行代码，作废三个月的回测</h2><p>修复就是把方向掰回来，同时把两个除零场景都显式处理掉：</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">if</span> avg_gain == <span class="hljs-number">0</span> <span class="hljs-keyword">and</span> avg_loss == <span class="hljs-number">0</span>:<br>    rsi = np.nan          <span class="hljs-comment"># 整段无波动，指标无定义，别硬造一个数</span><br><span class="hljs-keyword">elif</span> avg_loss == <span class="hljs-number">0</span>:<br>    rsi = <span class="hljs-number">100.0</span>           <span class="hljs-comment"># 只涨不跌</span><br><span class="hljs-keyword">elif</span> avg_gain == <span class="hljs-number">0</span>:<br>    rsi = <span class="hljs-number">0.0</span>             <span class="hljs-comment"># 只跌不涨</span><br><span class="hljs-keyword">else</span>:<br>    rs = avg_gain / avg_loss<br>    rsi = <span class="hljs-number">100</span> - <span class="hljs-number">100</span> / (<span class="hljs-number">1</span> + rs)<br></code></pre></td></tr></table></figure><p>代码只改了几行，代价在数据侧：所有依赖 RSI 的历史结论全部作废，得重跑。</p><p>影响面比想象的大。买入信号名义上是「实际超卖」，实际全落在「实际超买」，等于这几个月一直在追高；卖出信号反过来，专挑低位割肉——买在超买、卖在超卖，系统性的高买低卖。参数网格搜出的那组「最优解」是在镜像世界里选出来的，不可迁移；任何把 RSI 当输入的下游评分，口径也一并变了，不能跟修复前的曲线叠在同一张图上看。</p><p>同一份数据、同一组参数重跑：触发条件集合是同一套，但状态机实际采纳的信号序列会因起始角色不同而错位——原版是「高位进、低位出」，修复后变成「低位进、高位出」，盈亏结构整体翻了个面。具体数字我不在这儿摆，重跑报告里有；没有对照来源的数字写进博客，那就是编的。策略没变，指标变了。</p><p>顺带回答一个必然的疑问：既然全程反着买，旧报告为什么还能交出 61% 的胜率？两个原因，都不可迁移。其一，网格搜索是在镜像世界里做的——30&#x2F;70 这两条阈值在那个世界里被重新拟合过，选出来的参数天然贴合镜像后的信号分布，那是过拟合出来的虚高读数。其二，样本区间本身偏强，追高也能赚；换到震荡或下行区间，这套系统性的高买低卖会立刻现原形。所以那三个数字既不能跟修复后的结果对照，也不能当成「反着买也赚钱」的证据——它们只是过拟合的标本。</p><h2 id="给指标层加一道守门测试"><a href="#给指标层加一道守门测试" class="headerlink" title="给指标层加一道守门测试"></a>给指标层加一道守门测试</h2><p>这次之后我给每个指标都补了一个参考实现对齐测试，核心是三条断言。</p><p>第一，逐点对齐 talib，前 n 根种子除外，最大绝对差小于 $10^{-6}$。第二，构造一段单调上涨序列，断言 RSI 恒等于 100；单调下跌序列断言恒等于 0。第三，断言 RSI 永远落在 $[0, 100]$。</p><p>第三条要特别说明：它抓不到镜像 bug。镜像值同样落在 0 到 100 之间，一样「合法」。真正能抓住它的只有前两条——<strong>必须跟参考实现对齐，不能只查值域</strong>。这也是我之前那些「值在合理区间」的断言集体失效的原因。</p><p>测试用的价格序列是硬编码的三段拼接：全涨、全跌、震荡，跑一次不到一秒，可以塞进每次提交前的检查里。</p><p>这行 bug 潜伏了三个月，不是因为它复杂，而是因为它太正常了：一个 if 守卫、一个除法、一条落在 0 到 100 的曲线。指标层没有异常、没有日志、没有报错，它只是安静地把你的世界翻了个面。</p><p>下一个要盯的位置已经列出来了：MACD 的 EMA 种子初始化、Keltner 中轨的取值口径——同样是「一行代码定生死」的地方。我打算把参考实现对齐测试铺到全部指标上，而不是等下一次肉眼发现箭头站错了地方。</p>]]></content>
+    
+    
+    <categories>
+      
+      <category>量化交易</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>踩坑</tag>
+      
+      <tag>量化交易</tag>
+      
+      <tag>回测</tag>
+      
+      <tag>RSI</tag>
+      
+      <tag>技术指标</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>安培机模型选择实录：从 59 t/s 到 104-116 t/s 的换档之路</title>
     <link href="/2026/12/16/ND-20261216-001-ampere-model-selection/"/>
     <url>/2026/12/16/ND-20261216-001-ampere-model-selection/</url>
@@ -753,9 +786,9 @@
       
       <tag>cron</tag>
       
-      <tag>实证验证</tag>
-      
       <tag>误判</tag>
+      
+      <tag>实证验证</tag>
       
       <tag>结果判断</tag>
       
@@ -1224,9 +1257,9 @@
       
       <tag>PDCA</tag>
       
-      <tag>幽灵偏差</tag>
-      
       <tag>实证验证</tag>
+      
+      <tag>幽灵偏差</tag>
       
     </tags>
     
@@ -1278,13 +1311,13 @@
       
       <tag>日记系统</tag>
       
-      <tag>实证验证</tag>
-      
       <tag>采样时机</tag>
       
       <tag>误判</tag>
       
       <tag>幽灵结论</tag>
+      
+      <tag>实证验证</tag>
       
     </tags>
     
@@ -2186,9 +2219,9 @@
       
       <tag>运维</tag>
       
-      <tag>RateLimit</tag>
-      
       <tag>sensenova</tag>
+      
+      <tag>RateLimit</tag>
       
       <tag>配额管理</tag>
       
