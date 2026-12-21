@@ -1,0 +1,1 @@
+{"title":"图灵机 Strata 0.1.84 → 0.1.89 实测对比（同机同模型 Qwen4-35B-A3B UD-IQ4_XS）","categories":["1k","4k","16k"],"series":[{"name":"prefill 0.1.84","data":[1225,1637,2583]},{"name":"prefill 0.1.89","data":[1491,2036,3267]},{"name":"decode 0.1.84","data":[158,143,137]},{"name":"decode 0.1.89","data":[158,144,138]}]}

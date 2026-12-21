@@ -4,6 +4,29 @@
   
   
   <entry>
+    <title>大版本发布 24 小时内该跟吗？Strata 0.1.89 升级体检报告：prefill 涨了 26%，但我劝你先看这五道门</title>
+    <link href="/2026/12/22/article/"/>
+    <url>/2026/12/22/article/</url>
+    
+    <content type="html"><![CDATA[<p>每天盯着 GitHub release 页面的人都有这种纠结：上游凌晨发了个大版本，标题写着”prefill 提升高达 26%”，和你显卡的芯片代号一字不差。跟，还是不跟？</p><p>跟错了，生产挂两小时，还要在同事面前表演”我早就说过”；不跟，眼看着别人白捡 26% 的性能，晚上睡不着。</p><p>今天我们把刚发生的一次真实升级摊开算账——从”该不该升”的判断，到升完的实测数据，再到踩的坑。全文数据均来自同一台机器、同一个模型的严格对照测试，没有任何”理论上””官方称”。</p><h2 id="体检结论先行"><a href="#体检结论先行" class="headerlink" title="体检结论先行"></a>体检结论先行</h2><p>我们的一台推理机今早赶上了 Strata v0.2.37 发布。机器配置：双 2080Ti，跑 Qwen4-35B-A3B 的 UD-IQ4_XS 量化版。这次版本的核心就是 Qwen4 线大更新（Control 0.1.89 + q4_lite 引擎 0.1.89），官方更新日志还专门点名了 2080Ti 所在的 sm_75 架构。</p><p>升级前后，同机同模型同脚本各跑三轮：</p><table><thead><tr><th>指标</th><th>0.1.84（升级前）</th><th>0.1.89（升级后）</th><th>变化</th></tr></thead><tbody><tr><td>prefill 1k</td><td>1225 t&#x2F;s</td><td>1491 t&#x2F;s</td><td><strong>+21.7%</strong></td></tr><tr><td>prefill 4k</td><td>1637 t&#x2F;s</td><td>2036 t&#x2F;s</td><td><strong>+24.4%</strong></td></tr><tr><td>prefill 16k</td><td>2583 t&#x2F;s</td><td>3267 t&#x2F;s</td><td><strong>+26.5%</strong></td></tr><tr><td>decode 1k&#x2F;4k&#x2F;16k</td><td>158&#x2F;143&#x2F;137</td><td>158&#x2F;144&#x2F;138</td><td>持平</td></tr><tr><td>MTP 接受率</td><td>69&#x2F;66&#x2F;65%</td><td>68&#x2F;65&#x2F;65%</td><td>持平</td></tr></tbody></table><p><img src="/images/ND-20261222-001/turing-0189-ab.png" alt="升级前后实测对比"></p><p>翻译成体感：按 16K tokens 的输入算，纯 prefill 时间从 <strong>6.3 秒缩到 5.0 秒</strong>——decode 一个字没变快，但”等它读文档”的时间砍掉了约两成。日常对话基本无感，长文分析明显回血。</p><p>质量侧做了回归三题（数学推理&#x2F;中文创作&#x2F;长链逻辑）：全对，输出无 NaN。MTP 投机解码的接受率纹丝不动，说明草稿链没被动过手脚。</p><p>这轮答案：<strong>值。</strong> 但”值”这个字要加上前提——它是在五道门全部通过之后才值的。</p><h2 id="五道门：决定”跟不跟”的体检流程"><a href="#五道门：决定”跟不跟”的体检流程" class="headerlink" title="五道门：决定”跟不跟”的体检流程"></a>五道门：决定”跟不跟”的体检流程</h2><p>这不是玄学，是可以抄的流程。</p><h3 id="第一道门：发布日期"><a href="#第一道门：发布日期" class="headerlink" title="第一道门：发布日期"></a>第一道门：发布日期</h3><p>上游三天连发三版——v0.2.35、v0.2.36、v0.2.37 一天一个——<strong>这个节奏本身就是风险信号</strong>。我们见过太多”大版本首发、补丁紧跟”的案例：v0.2.36 的发布说明里就挂着一则 .1 hotfix，引擎当场修复重发。</p><p>原则：发布满 3-5 天、且没有”紧急修复”字样的 release，才进入考虑名单。这次是凌晨发的，说实话我们自己的规矩也是”再观察两天”——但这次有个例外变量，见第二道门。</p><h3 id="第二道门：这个版本到底改了谁"><a href="#第二道门：这个版本到底改了谁" class="headerlink" title="第二道门：这个版本到底改了谁"></a>第二道门：这个版本到底改了谁</h3><p>打开 release 资产清单，别只看标题。Strata 的包是分组件发的：通用引擎、Control 调度器、各形状引擎（q4_lite、q8 等）、各种 kind 的专用引擎。</p><p>关键动作：<strong>翻出你现役部署的组件版本号，和 release 资产逐个对号</strong>。我们图灵机吃的是 q4_lite 形状引擎 + Control——而 0.2.37 恰恰把这两个都推到了 0.1.89。反过来，安培机上那套 NemoChonk 专用引擎在这个版本里”zero code changes”，那就完全不用动。</p><p>这一步筛掉了 80% 的”虚假升级焦虑”：一大半新版本跟你根本无关。</p><h3 id="第三道门：feed-的版本钉值"><a href="#第三道门：feed-的版本钉值" class="headerlink" title="第三道门：feed 的版本钉值"></a>第三道门：feed 的版本钉值</h3><p>这是最阴的一道门，也是我们实测出来的。</p><p>发行说明写 0.2.37，不代表你实际下载的组件就是 0.2.37 编译的。自动更新 feed 里每个组件包的下载地址才是事实——我们核查上一版 v0.2.35 时就发现，release 页写得花团锦簇，feed 里 NVIDIA 引擎的下载地址仍指向 v0.2.34 的文件。也就是说那个”版本”根本没重新编译过 NVIDIA 引擎，升了等于没升。</p><p>所以看 feed、看包、看文件里的 VERSION，别看标题。</p><h3 id="第四道门：你的量化档在不在官方提速表里"><a href="#第四道门：你的量化档在不在官方提速表里" class="headerlink" title="第四道门：你的量化档在不在官方提速表里"></a>第四道门：你的量化档在不在官方提速表里</h3><p>官方给了 2080Ti 的提速数字，那是某个特定量化档（Compact-v3）的实测。<strong>你的量化档如果不在表里，这个数字就只是”参考”,不是”承诺”</strong>——我们用的 UD-IQ4_XS 恰好是官方没公布数字的空白档。</p><p>这就是”别人家的 benchmark”和你的机器之间最常被忽略的缝隙：架构对上了不代表精度对上，精度对上了不代表形状对上。空白档的升级收益，只能自己测。</p><h3 id="第五道门：同日-A-B-的场地和退路"><a href="#第五道门：同日-A-B-的场地和退路" class="headerlink" title="第五道门：同日 A&#x2F;B 的场地和退路"></a>第五道门：同日 A&#x2F;B 的场地和退路</h3><p>升级前在<strong>同一个服务</strong>上跑一轮完整基准留作基线（1225&#x2F;1637&#x2F;2583），升级后立刻用同脚本同参数复测——隔天的数据、隔机器的数据都不作数。</p><p>退路要提前铺好：引擎保留旧版本目录、调度器组件逐个备份（我们是 12 个目录改名 .bak，同盘 rename 零拷贝，回滚就是反向改名）、配置文件留快照。实测从发现问题到回滚完成，预算 60 秒以内。</p><h2 id="升级怎么做的"><a href="#升级怎么做的" class="headerlink" title="升级怎么做的"></a>升级怎么做的</h2><p>按官方安装文档，这次涉及两件套：</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 引擎和调度器都是 tar 包，解出来带 engine-component.json / control-component.json 清单</span><br><span class="hljs-comment"># 校验清单里的 sha256 与发行 feed 的钉值逐字节一致后，</span><br><span class="hljs-comment"># 把 control 解到组件目录（覆盖前逐个 .bak），引擎解到 shapes/q4_lite/engine/0.1.89/</span><br><span class="hljs-comment"># 更新 VERSION 标记文件，改配置的 exe 路径指向 0.1.89，重启 systemd 服务</span><br></code></pre></td></tr></table></figure><p>服务重启约 20 秒后模型就绪，metrics 里的 engine 字段从 0.1.84 变成 0.1.89，开测。</p><h2 id="踩的坑：size-对了，内容却坏了"><a href="#踩的坑：size-对了，内容却坏了" class="headerlink" title="踩的坑：size 对了，内容却坏了"></a>踩的坑：size 对了，内容却坏了</h2><p>这次升级最值钱的教训，是一个差点被放过的下载事故。</p><p>第一个引擎包下载完成后，文件大小和官方发布页<strong>精确一致</strong>，字节不差。我们顺手多跑了一步 sha256 校验——<strong>不匹配</strong>。</p><p>如果只看 size 就往下解压安装，拿到的是一个内容被中间环节写坏的包：尺寸完美、内容损坏，能不能跑起来全看运气，跑起来悄悄算错数才是灾难。</p><p>所以下载大件资产的铁律再加一条：<strong>size 校验过 ≠ 内容对。sha256 一个都不能省。</strong> 换了一条链路重下，sha 与 feed 钉值精确吻合，才继续往下走。</p><p>第二个坑属于我们自己：部署脚本里写了一处占位密码忘了替换，脚本在”停服务”那一步就报了认证失败直接终止。因为脚本开头挂了 <code>set -e</code>，生产服务全程没被碰到。事后复盘：自动化脚本的第一行就该想清楚”失败时会停在哪”——能停在停服之前，和一路裸奔到一半，是两种事故等级。</p><h2 id="你的情况要不要跟：一张决策表"><a href="#你的情况要不要跟：一张决策表" class="headerlink" title="你的情况要不要跟：一张决策表"></a>你的情况要不要跟：一张决策表</h2><p>把五道门浓缩成可以直接对号入座的表：</p><table><thead><tr><th>你的情况</th><th>建议</th></tr></thead><tbody><tr><td>版本发布 &lt;3 天，且上游近期有”补丁紧跟发布”史</td><td>等。白捡的 26% 不如稳的 100%</td></tr><tr><td>这个版本的改动不涉及你的部署组件</td><td>不升。焦虑是虚假的</td></tr><tr><td>涉及你的组件，但你的量化档&#x2F;型号不在官方提速表</td><td>可以升，但收益自己测，别拿官方数字当预期</td></tr><tr><td>官方提速表点名了你的架构+量化档</td><td>过了发布门就升，这是确定性收益</td></tr><tr><td>生产环境，无同日基线、无回滚点</td><td>先补流程再动手——缺的不是运气，是退路</td></tr></tbody></table><h2 id="FAQ：预判你的三个问题"><a href="#FAQ：预判你的三个问题" class="headerlink" title="FAQ：预判你的三个问题"></a>FAQ：预判你的三个问题</h2><p><strong>Q：会不会升上去质量变差？</strong><br>性能数字好看、质量悄悄滑坡，是量化推理圈最常见的”惊喜”。我们的底线做法是固定的质量三题 + NaN 检查 + MTP 接受率对照，三样齐绿才算过。只看 t&#x2F;s 的升级等于裸奔。</p><p><strong>Q：为什么 decode 一点没变？</strong><br>这次 0.2.37 的优化集中在 prefill 路径（长输入的并行处理），decode 是逐 token 串行生成的另一条热路径，本来就不在改动范围内。官方日志写得很清楚，提速表也只列 prefill——这也是读 release notes 的正确姿势：<strong>它改了什么路径，就只会动那个路径的数字</strong>。看到”提升 26%”就以为所有数字都涨 26%，是自己吓自己或者自己哄自己。</p><p><strong>Q：不升会损失很大吗？</strong><br>算笔账：按日均 100 次 16K 输入的长文分析、每次 prefill 省 1.3 秒，一天省两分钟——对轻负载确实就这杯水车薪的量。值不值得你根据自己的负载拍板——这也是为什么我们不直接说”快升”，只给你数字和门。</p><h2 id="收工"><a href="#收工" class="headerlink" title="收工"></a>收工</h2><p>这次升级体检的净结论：<strong>prefill +21.7% ~ +26.5%，decode 持平，质量无损，过程两坑全部记档</strong>。对跑长文档的场景，这是一次教科书式的”值得跟”；而对安培机上另一套引擎，同一个版本里零改动，我们连碰都没碰。</p><p>升级从来不是”最新版”和”旧版”的选择题，而是”你的组件改没改、你的档位在不在表里、你的退路铺没铺好”的三道算术题。把这篇文章收藏了，下次大版本发布，拿五道门挨个过一遍，比半夜刷 GitHub 强。</p><p>你现在卡在哪道门上？评论区聊聊你踩过的升级坑——sha 校验这类故事，多多益善。</p><h3 id="参考文献"><a href="#参考文献" class="headerlink" title="参考文献"></a>参考文献</h3><ul><li>Strata v0.2.37 Release Notes（GitHub Releases，2026-12-21）</li><li>Strata 自动更新 feed 与组件 sha256 钉值（官方 feed 端点）</li><li>本文全部基准数据：同一台双 2080Ti 推理机实测记录（2026-12-22，bench 9 轮口径）</li></ul>]]></content>
+    
+    
+    
+    <tags>
+      
+      <tag>inference</tag>
+      
+      <tag>strata</tag>
+      
+      <tag>qwen</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>目录明明在，加载器却说&quot;技能未找到&quot;：一个缺失的 SKILL.md 与三周误诊链</title>
     <link href="/2026/12/22/ND-20261222-132-draft/"/>
     <url>/2026/12/22/ND-20261222-132-draft/</url>
@@ -2316,9 +2339,9 @@
       
       <tag>运维</tag>
       
-      <tag>sensenova</tag>
-      
       <tag>RateLimit</tag>
+      
+      <tag>sensenova</tag>
       
       <tag>配额管理</tag>
       
@@ -2465,11 +2488,11 @@
       
       <tag>回测</tag>
       
-      <tag>状态机</tag>
-      
       <tag>策略</tag>
       
       <tag>copy-paste</tag>
+      
+      <tag>状态机</tag>
       
       <tag>测试</tag>
       
