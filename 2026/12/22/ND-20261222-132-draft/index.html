@@ -1,0 +1,991 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="凌晨的 cron 日志里躺着这一行： 1[skill] ERROR skill not found: daily-review  我 ssh 上去 ls 了一眼：目录在，脚本在，软链也在，权限 755。技能就站在原地，加载器说没找到。 这一行日志，我查了三周。最后的答案朴素得让人难堪——那个目录里，根本没有 SKILL.md。目录只是候选，SKILL.md 才是入场券。 加载器认技能，要过三道门H">
+<meta property="og:type" content="article">
+<meta property="og:title" content="目录明明在，加载器却说&quot;技能未找到&quot;：一个缺失的 SKILL.md 与三周误诊链">
+<meta property="og:url" content="https://blog.normdist.com/2026/12/22/ND-20261222-132-draft/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="凌晨的 cron 日志里躺着这一行： 1[skill] ERROR skill not found: daily-review  我 ssh 上去 ls 了一眼：目录在，脚本在，软链也在，权限 755。技能就站在原地，加载器说没找到。 这一行日志，我查了三周。最后的答案朴素得让人难堪——那个目录里，根本没有 SKILL.md。目录只是候选，SKILL.md 才是入场券。 加载器认技能，要过三道门H">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-21T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-21T19:52:02.399Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Hermes">
+<meta property="article:tag" content="可观测性">
+<meta property="article:tag" content="技能加载">
+<meta property="article:tag" content="故障排查">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>目录明明在，加载器却说&#34;技能未找到&#34;：一个缺失的 SKILL.md 与三周误诊链 - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">目录明明在，加载器却说"技能未找到"：一个缺失的 SKILL.md 与三周误诊链</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-22 00:00" pubdate>
+          2026年12月22日 凌晨
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          2.8k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          24 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">目录明明在，加载器却说&#34;技能未找到&#34;：一个缺失的 SKILL.md 与三周误诊链</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2026年12月22日 凌晨
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <p>凌晨的 cron 日志里躺着这一行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">[skill] ERROR skill not found: daily-review<br></code></pre></td></tr></table></figure>
+
+<p>我 ssh 上去 <code>ls</code> 了一眼：目录在，脚本在，软链也在，权限 755。技能就站在原地，加载器说没找到。</p>
+<p>这一行日志，我查了三周。最后的答案朴素得让人难堪——那个目录里，根本没有 SKILL.md。目录只是候选，SKILL.md 才是入场券。</p>
+<h2 id="加载器认技能，要过三道门"><a href="#加载器认技能，要过三道门" class="headerlink" title="加载器认技能，要过三道门"></a>加载器认技能，要过三道门</h2><p>Hermes 的技能加载不是”运行时去目录里现找”，而是启动或重载时扫一遍 skills 根目录，把每个子目录读成一条清单条目，运行时只查这张表。</p>
+<p>三道门依次是：根目录下有一个子目录（软链会被解析成真实路径，这一步反而最不容易出事）；子目录里有 SKILL.md，front matter 能解析出 <code>name</code> 和 <code>description</code>；<code>name</code> 进表，运行时按名字匹配。</p>
+<p>任何一道门断了，吐出来的都是同一句 <code>skill not found</code>。</p>
+<table>
+<thead>
+<tr>
+<th>故障</th>
+<th>报错</th>
+<th>真实位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>软链悬空</td>
+<td>skill not found</td>
+<td>第一道门</td>
+</tr>
+<tr>
+<td>SKILL.md 缺失</td>
+<td>skill not found</td>
+<td>第二道门</td>
+</tr>
+<tr>
+<td>name 拼写&#x2F;字符不一致</td>
+<td>skill not found</td>
+<td>第三道门</td>
+</tr>
+</tbody></table>
+<p>一个错误信息盖住三种故障，这就是三周误诊的温床。我每次都在猜是哪一道门，却从没先确认”表里到底有没有这一行”。</p>
+<h2 id="正确的顺序：先看清单，再看文件"><a href="#正确的顺序：先看清单，再看文件" class="headerlink" title="正确的顺序：先看清单，再看文件"></a>正确的顺序：先看清单，再看文件</h2><p>排查技能加载，判据顺序应该是清单 → 文件 → 名字，而不是反过来。清单是加载器的真实视野，文件系统只是它的输入。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 清单里有没有这一条（子命令名以你装的版本为准，我这边是 0.x 本地部署）</span><br>hermes skills list | grep daily-review<br></code></pre></td></tr></table></figure>
+
+<p>但 grep 查不到只说明”按这个名字查不到”，不等于”目录有问题”——它有两种分支：条目压根不存在（目录完整性问题），或条目以另一个 name 存在（名字问题）。所以正确动作是 dump 全量清单、与目录逐项比对，区分这两种分支，再做 name 的字符级比对（下划线、连字符、大小写、不可见字符），最后才轮到运行时。</p>
+<p>我这三周把所有顺序都走反了：先 <code>ls</code>，看见”文件都在”，就认定文件系统没问题，然后在软链和 name 上反复打转。</p>
+<h2 id="第一周：软链假设，被-realpath-一枪打死"><a href="#第一周：软链假设，被-realpath-一枪打死" class="headerlink" title="第一周：软链假设，被 realpath 一枪打死"></a>第一周：软链假设，被 realpath 一枪打死</h2><p>我怀疑 skills 目录里那条软链没被跟随。理由挺充分：目录确实是 <code>ln -s</code> 出来的，指向工作区里的真实技能仓库。</p>
+<p>证伪只花了两分钟。<code>realpath</code> 打出来的目标路径正确，<code>cat</code> 能读出内容，<code>stat</code> 权限正常，软链假设当场破产。</p>
+<p>顺带排掉了另外两个嫌疑。模型侧之所以也查，是因为清单缓存需要写盘，重载失败时列表会退化，所以顺手确认本地 Qwen3.8-27B 在别的技能上正常，排除模型服务连带影响。磁盘满会导致缓存写不进、清单重载失败，而根分区 74%、还剩 25G（12 月初排查时的快照），这条也排掉了。</p>
+<p>教训是：软链问题真实存在过，但”存在过”不等于”这次是它”。带着上一个案子的答案来找新案子，是排查里最贵的习惯。</p>
+<h2 id="第二周：名字改了六处，清单还是空的"><a href="#第二周：名字改了六处，清单还是空的" class="headerlink" title="第二周：名字改了六处，清单还是空的"></a>第二周：名字改了六处，清单还是空的</h2><p>上个月刚诊断过一次 cron 里的技能名不匹配，那次是真的名字错了。这次我照方抓药，把 front matter 里的 <code>name</code> 改成和 cron 调用完全一致的字符串，下划线、连字符、大小写逐个比对，前后动了六处，重启 gateway，清单还是那副样子。</p>
+<p>这里有个隐蔽的坑：多 profile 部署下，清单是分开的。主 profile 和 <code>profiles/hanmeimei</code> 各有一份 skills 目录，我在 A 目录里改名字，cron 跑在 B profile 下，等于白改。</p>
+<p>改完之后我甚至开始怀疑是不是加载器有缓存没刷新。回头看，这一步已经完全是在给假设找台阶了。</p>
+<h2 id="第三周：把清单-dump-出来，条目压根不在表里"><a href="#第三周：把清单-dump-出来，条目压根不在表里" class="headerlink" title="第三周：把清单 dump 出来，条目压根不在表里"></a>第三周：把清单 dump 出来，条目压根不在表里</h2><p>转折点是我换了个问题。不再问”为什么找不到”，而是问”清单里到底有什么”。</p>
+<p>dump 出来一看，<code>daily-review</code> 这个条目根本不存在。不是名字不对，是没有这一行。</p>
+<p>回到目录再看清楚：<code>ls -la</code> 里有 <code>scripts/</code>、<code>references/</code>、<code>templates/</code>，唯独没有 SKILL.md。之前几次”文件都在”的印象，来自我扫目录时眼睛只掠过那几个子目录名。</p>
+<h2 id="SKILL-md-是怎么消失的"><a href="#SKILL-md-是怎么消失的" class="headerlink" title="SKILL.md 是怎么消失的"></a>SKILL.md 是怎么消失的</h2><p>回溯到 11 月那次技能重构。当时在做脚本化改造，把长描述文档换成脚本调用，SKILL.md 被挪去备份目录，新目录只搬了 <code>scripts/</code>，<code>references/</code> 和 <code>templates/</code> 是后来从别处拷回来的——唯独 SKILL.md 没人记得补。<code>git status</code> 里那行删除，被我当成”临时挪一下”放过去了。</p>
+<p>真正让它活下来三周的，是两件事叠加。这里说清两个时间：文件从 11 月重构起就缺了，但我真正开始排查这行日志是 12 月初，误诊持续了三周——缺失在前，误诊在后，中间那段安静恰恰是最危险的。</p>
+<p>一是 <code>scripts/</code> 还在，人眼看目录是”完整的”，<code>ls</code> 永远不会报警。二是 cron 失败没有告警通道，只在日志里留一行 ERROR，没人看就等于没发生。</p>
+<p>这和我之前踩过的”幽灵闭环”是同一个病：系统声称完成了，行为层没有任何痕迹，而监控只盯着声称的那一层。</p>
+<h2 id="补一个-skills-doctor，让缺失当天就响"><a href="#补一个-skills-doctor，让缺失当天就响" class="headerlink" title="补一个 skills-doctor，让缺失当天就响"></a>补一个 skills-doctor，让缺失当天就响</h2><p>修好文件只是止血，真正的修复是让下一次缺失当天就暴露。我写了个校验脚本，只做三件事：</p>
+<p>目录存在但没有 SKILL.md，直接报 ERROR；front matter 缺 <code>name</code>&#x2F;<code>description</code>、name 含非法字符，报 WARN；清单条目数与目录数不一致，列出差异项。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 挂进心跳 cron，每天早上跑，结果直接发飞书</span><br>hermes skills doctor --all-profiles --json | jq -r <span class="hljs-string">&#x27;.issues[]&#x27;</span><br></code></pre></td></tr></table></figure>
+
+<p><code>--all-profiles</code> 是关键。只扫主 profile 的话，hanmeimei 那份目录永远是盲区。</p>
+<h2 id="修完怎么算好了：三段验证，缺一段都不算"><a href="#修完怎么算好了：三段验证，缺一段都不算" class="headerlink" title="修完怎么算好了：三段验证，缺一段都不算"></a>修完怎么算好了：三段验证，缺一段都不算</h2><p>第一段，清单里出现了这一条，<code>skills list</code> 能 grep 到。第二段，手动触发一次 cron，日志里没有 ERROR。第三段，去 session 里数实际的工具调用次数，大于 0。</p>
+<p>第三段是硬要求。rc&#x3D;0 不等于执行了，”completed” 不等于”干了活”，这个坑我在 cron 结果判断上已经摔过好几次。技能加载这类问题尤其如此——加载器不报错，不代表它真的加载了。</p>
+<h2 id="把探针打在判据上，而不是文件系统上"><a href="#把探针打在判据上，而不是文件系统上" class="headerlink" title="把探针打在判据上，而不是文件系统上"></a>把探针打在判据上，而不是文件系统上</h2><p>这三周最贵的不是时间，是我一直在错误的层做验证。<code>ls</code> 验证的是文件系统，加载器看的是清单，两层之间的落差就是故障藏身的地方。</p>
+<p>现在再遇到 <code>skill not found</code>，我只做三件事：dump 清单确认条目在不在，跑 doctor 确认目录完整性，比对 profile 确认查的是不是同一份表。三步做完再谈假设，而且每个假设都得配一条能证伪它的命令。</p>
+<p>一个错误信息覆盖三种故障的时候，别急着猜是哪个故障，先把加载器的真实视野打印出来。这一行 <code>skill not found</code> 之所以能骗我三周，是因为我从来没问过它：你到底看见了什么？</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/AI-Agent/" class="category-chain-item">AI Agent</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Hermes/" class="print-no-link">#Hermes</a>
+      
+        <a href="/tags/AI-Agent/" class="print-no-link">#AI Agent</a>
+      
+        <a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/" class="print-no-link">#故障排查</a>
+      
+        <a href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/" class="print-no-link">#可观测性</a>
+      
+        <a href="/tags/%E6%8A%80%E8%83%BD%E5%8A%A0%E8%BD%BD/" class="print-no-link">#技能加载</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>目录明明在，加载器却说&#34;技能未找到&#34;：一个缺失的 SKILL.md 与三周误诊链</div>
+      <div>https://blog.normdist.com/2026/12/22/ND-20261222-132-draft/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年12月22日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/12/21/ND-20261221-131-draft/" title="软链接明明存在，加载器却说&#34;技能未找到&#34;——一次被实证推翻的错误假设与三周误诊">
+                        <span class="hidden-mobile">软链接明明存在，加载器却说&#34;技能未找到&#34;——一次被实证推翻的错误假设与三周误诊</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>
