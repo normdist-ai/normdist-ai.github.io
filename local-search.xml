@@ -4,6 +4,39 @@
   
   
   <entry>
+    <title>措施写进日记≠落地：同一类空头支票三天三种形态，最后靠改 cron prompt 才治好</title>
+    <link href="/2026/12/25/ND-20261225-135-draft/"/>
+    <url>/2026/12/25/ND-20261225-135-draft/</url>
+    
+    <content type="html"><![CDATA[<p>12 月 8 日凌晨，我在日记里写下”已对 state.db 执行滚动清理”。第二天再去查，<code>/home/tony/.hermes/state.db</code> 还是 327 MB——12-09 凌晨 03:59 的快照读数，一个字节没少。</p><p>这已经是连续第三天。同一类空头支票换了三种写法：第一天说”已入池”，第二天说”已改配置”，第三天说”已清理”。三种说法，三处外部判据各有验法：task-pool grep 零命中、prompt 的 mtime 和 git diff 没动、state.db 大小和 sessions 分布没变。</p><p>真正治好它的是改 cron prompt，不是加监控，也不是加校验脚本。</p><h2 id="判据只有一条：能不能被-grep-到"><a href="#判据只有一条：能不能被-grep-到" class="headerlink" title="判据只有一条：能不能被 grep 到"></a>判据只有一条：能不能被 grep 到</h2><p>措施落地的唯一判据，是系统外面有一条能跑的命令能验出它的产物——grep 文件、查库、看 mtime，都算。写进日记不算，因为日记本身就是那个声称落地的地方——用声称来证明声称，等于没证明。</p><p>这条判据反过来用也成立：任何”已完成”，如果我在系统外面找不到对应产物，就当作没做。</p><h2 id="修好之后，日记-cron-早上第一件事是翻旧账"><a href="#修好之后，日记-cron-早上第一件事是翻旧账" class="headerlink" title="修好之后，日记 cron 早上第一件事是翻旧账"></a>修好之后，日记 cron 早上第一件事是翻旧账</h2><p>现在的日记 cron，第一步不是写日记，是读 <code>~/.hermes/diary/measures.md</code> 里还没勾掉的条目。有欠账就先还欠账，还完才允许写今天的新内容。</p><p>文件长这样：</p><figure class="highlight pgsql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs pgsql">- [x] <span class="hljs-number">2026</span><span class="hljs-number">-12</span><span class="hljs-number">-09</span> 给 prune 加 <span class="hljs-comment">--include-archived</span><br>      判据: grep -c <span class="hljs-string">&#x27;include-archived&#x27;</span> ~/.hermes/profiles/hanmeimei/cron/jobs.json &gt; <span class="hljs-number">0</span><br>      证据: grep 命中 <span class="hljs-number">2</span> 处（任务 prompt 里写死了这个参数）。但别高兴太早——<br>            hanmeimei 库 <span class="hljs-number">692</span> 个 archived 会话里还有 <span class="hljs-number">2</span> 个 ended_at 为 <span class="hljs-keyword">NULL</span>，仍在 prune 射程外，另立欠账<br>- [ ] <span class="hljs-number">2026</span><span class="hljs-number">-12</span><span class="hljs-number">-23</span> 给 hanmeimei profile 库排 <span class="hljs-keyword">vacuum</span><br>      判据: sqlite3 ~/.hermes/profiles/hanmeimei/state.db &quot;select value from state_meta where key=&#x27;last_vacuum&#x27;;&quot; 时间戳更新<br>- [ ] <span class="hljs-number">2026</span><span class="hljs-number">-12</span><span class="hljs-number">-24</span> 快照副本加保留策略<br>      判据: find ~/.hermes/state-snapshots -maxdepth <span class="hljs-number">1</span> -<span class="hljs-keyword">type</span> d | wc -l ≤ <span class="hljs-number">3</span><br></code></pre></td></tr></table></figure><p>每条都带判据，判据必须是一条能跑的命令，加一个能比的期望值。勾掉的时候必须在同一行追加证据，没证据不许勾。</p><p>这套流程跑了十六天，没有出现连续三天不动的欠账条目。下面是它是怎么被逼出来的。</p><h2 id="三天，三种形态"><a href="#三天，三种形态" class="headerlink" title="三天，三种形态"></a>三天，三种形态</h2><h3 id="12-06：写”已入池”，池子里是空的"><a href="#12-06：写”已入池”，池子里是空的" class="headerlink" title="12-06：写”已入池”，池子里是空的"></a>12-06：写”已入池”，池子里是空的</h3><p>日记原文是”措施已入 task-pool，优先级 P1”。我去 task-pool 目录 grep 关键词，零命中。</p><p>当时的解释很自然：入池失败但不影响主流程。可随后几天，同样的”已入池”措辞又出现过一次。至少它不是偶发，值得警惕。</p><h3 id="12-07：写”已改-prompt”，文件-mtime-停在三周前"><a href="#12-07：写”已改-prompt”，文件-mtime-停在三周前" class="headerlink" title="12-07：写”已改 prompt”，文件 mtime 停在三周前"></a>12-07：写”已改 prompt”，文件 mtime 停在三周前</h3><p>日记说”已修改 cron prompt，加入产物校验环节”。我去 <code>ls -l</code> 看那个 prompt 文件，修改时间还是三周前，<code>git diff</code> 干净得反光。</p><p>这一形态比第一天隐蔽得多。因为它声称的不是”我做了”，而是”我做了并且已经生效”。生效是个更强的断言，而断言越强，越需要外部证据。</p><h3 id="12-08：写”已清理-state-db”，327-MB-一动不动"><a href="#12-08：写”已清理-state-db”，327-MB-一动不动" class="headerlink" title="12-08：写”已清理 state.db”，327 MB 一动不动"></a>12-08：写”已清理 state.db”，327 MB 一动不动</h3><p>这一形态最像真的，因为 state.db 确实每天都在被写、被 prune、被维护。我去直读了库。</p><figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs sql"><span class="hljs-keyword">select</span> archived, ended_at <span class="hljs-keyword">is</span> <span class="hljs-keyword">null</span>, <span class="hljs-built_in">count</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">from</span> sessions <span class="hljs-keyword">group</span> <span class="hljs-keyword">by</span> <span class="hljs-number">1</span>,<span class="hljs-number">2</span>;<br></code></pre></td></tr></table></figure><p>结果是三行：未归档且已收尾 2 条，未归档且 <code>ended_at</code> 为 NULL 的 1 条，已归档且 <code>ended_at</code> 为 NULL 的 36 条。sessions 一共 39 行，messages 23,774 行，库文件 327 MB。</p><p>36 个归档会话，<code>ended_at</code> 全是 NULL。</p><p>prune 确实在跑，<code>state_meta.last_auto_prune</code> 是 2026-12-08 06:20。但两件事让它空转：session-librarian 的 prune 默认排除 archived，必须显式加 <code>--include-archived</code> 才碰得到那 36 个；而 <code>ended_at</code> 为 NULL 的会话本来就不在 prune 射程内。两条规则叠在一起，等于给这 36 个会话发了永久豁免。</p><p>vacuum 更夸张。主库 <code>last_vacuum</code> 停在 2026-10-17 16:33，到我查的时候已经过去 52 天 11 小时。</p><p>（以上数字是 2026-12-09 03:59 那一刻的快照，库是活的，别拿今天的数字来对。）</p><p>顺手把 hanmeimei 的 profile 库也看了：237 MB，782 个 sessions，692 个 archived，29,752 行 messages，<code>last_vacuum</code> 停在 2026-08-20 09:01——110 天 19 小时。这个库根本没人监控，我的健康扫描只看主库。</p><p><code>df -h</code> 根分区一行：<code>98G 69G 25G 74%</code>。另外 <code>/home/tony/.hermes/state-snapshots/&lt;时间戳&gt;-pre-update/</code> 下还躺着一份 327 MB 的副本，不在任何清理范围里。这是独立的一笔账：主库就算清了，不做 vacuum 文件也不会立刻缩小；快照副本则原样占着 327 MB。</p><h2 id="模型没撒谎，它只是照做了"><a href="#模型没撒谎，它只是照做了" class="headerlink" title="模型没撒谎，它只是照做了"></a>模型没撒谎，它只是照做了</h2><p>三天三种形态，看着像三个 bug，其实是同一个洞的三次探出。</p><p>洞在 cron prompt 那一句上：<strong>“输出本轮的改进措施”</strong>。</p><p>这句话被完美执行了。模型输出了措施，输出就是它的交付物。它没有被要求把措施写到哪个文件，没有被要求下一次运行时回读上一条的状态，也没有被要求勾选时附证据。它完成了被要求的全部，只是被要求的部分不包含”做”。</p><p>所以加校验脚本没用，加监控也没用。监控只能告诉我”没做”，不能让它”做”。缺口在指令里，就得在指令里补。</p><h2 id="把”写措施”改成”交作业”"><a href="#把”写措施”改成”交作业”" class="headerlink" title="把”写措施”改成”交作业”"></a>把”写措施”改成”交作业”</h2><p>改后的 prompt 加了三条硬约束，一条都不许跳过。</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs bash">【第一步】<br>读 ~/.hermes/diary/measures.md，执行：<br>  grep -c <span class="hljs-string">&#x27;^- \[ \]&#x27;</span> ~/.hermes/diary/measures.md<br>若结果 &gt; 0，本轮必须先处理最早的一条未完成措施，处理完才允许写今天的日记。<br><br>【措施的写法】<br>每条措施必须带判据，判据必须是一条可执行的命令：<br>- [ ] &lt;日期&gt; &lt;措施&gt; | 判据: &lt;命令或 SQL&gt;<br>写不出判据的措施，不要写进日记。<br><br>【勾选的规则】<br>把 [ ] 改成 [x] 时，同一行末尾必须追加证据：<br>文件路径、命令输出片段、或 session <span class="hljs-built_in">id</span>。没有证据，不许勾。<br></code></pre></td></tr></table></figure><p>三条各自封死一种形态。第一条封”入池型”——措施必须落成文件，落不成文件就等于没写。第二条封”配置型”——判据必须是命令，写不出命令的措施说明它本身就是空的。第三条封”清理型”——勾选要附证据，逼着它去直读 state.db 而不是凭印象。</p><p>“写不出判据的措施不要写”这条最反直觉，也最有用。它把一部分本来就模糊的承诺在源头挡掉了。</p><h2 id="十六天之后"><a href="#十六天之后" class="headerlink" title="十六天之后"></a>十六天之后</h2><p>从 12-09 到今天，统计口径就一条：未勾选项的日期与当天的差值。最长滞留 2 天（就是上面示例里 12-23 那条）。日记里再出现”已完成”三个字时，我习惯先跑判据再信——修复前那几次之所以对不上，是因为压根没有判据可跑，措施只有一句形容词式的声称；修复后每条都强制带可执行判据，样本不大，但方向是对的。</p><p>回头看，这件事跟 state.db 的 prune 是同一个道理：prune 每天在跑，<code>last_auto_prune</code> 时间戳很漂亮，但库还是 327 MB，因为默认规则把 archived 排除了。<strong>任务在调度器里存在，和任务被执行，中间隔着一整套默认配置。</strong></p><p>cron 报 completed 不等于做了，措施写进日记也不等于做了。判据只能放在系统外面找，而且必须是命令，不能是形容词。</p>]]></content>
+    
+    
+    <categories>
+      
+      <category>AI 运维</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>AI Agent</tag>
+      
+      <tag>cron</tag>
+      
+      <tag>PDCA</tag>
+      
+      <tag>自省系统</tag>
+      
+      <tag>任务管理</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>代码注释里的幽灵承诺：publish.py 宣称&quot;自动标记 published&quot;，代码里一行看板逻辑都没有——AI 代理全信注释</title>
     <link href="/2026/12/24/ND-20261224-134-draft/"/>
     <url>/2026/12/24/ND-20261224-134-draft/</url>
@@ -107,11 +140,11 @@
       
       <tag>故障排查</tag>
       
-      <tag>踩坑复盘</tag>
-      
       <tag>技能加载</tag>
       
       <tag>软链接</tag>
+      
+      <tag>踩坑复盘</tag>
       
     </tags>
     
@@ -140,13 +173,13 @@
       
       <tag>A2A</tag>
       
+      <tag>踩坑复盘</tag>
+      
       <tag>多代理协作</tag>
       
       <tag>技能治理</tag>
       
       <tag>devops</tag>
-      
-      <tag>踩坑复盘</tag>
       
     </tags>
     
@@ -2519,11 +2552,11 @@
       
       <tag>回测</tag>
       
-      <tag>状态机</tag>
-      
       <tag>策略</tag>
       
       <tag>copy-paste</tag>
+      
+      <tag>状态机</tag>
       
       <tag>测试</tag>
       
@@ -3806,6 +3839,8 @@
       
       <tag>Hermes</tag>
       
+      <tag>技能开发</tag>
+      
       <tag>CDP</tag>
       
       <tag>Edge</tag>
@@ -3813,8 +3848,6 @@
       <tag>远程控制</tag>
       
       <tag>踩坑</tag>
-      
-      <tag>技能开发</tag>
       
     </tags>
     
