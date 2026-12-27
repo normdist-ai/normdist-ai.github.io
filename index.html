@@ -389,6 +389,75 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/12/28/ND-20261228-137-draft/" target="_self">
+          sys.modules 同名覆盖：回测脚本跨测试污染——per-test tmp_path fixture 根治记
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/28/ND-20261228-137-draft/" target="_self">
+        <div>
+          同一个回测脚本，我单独跑它，净值曲线是一条漂亮的上升线。把它扔进 pytest 全量套件里跑，同样的代码、同样的数据、同样的随机种子，最后三分之一直接跳水。 第一反应是数据源变了，第二反应是种子没固定，第三反应是我怀疑 pytest 在跟我作对。三个都不是。根因是 sys.modules 的进程级缓存：两个不同文件抢同一个模块名，谁先被 import 谁就赢，后面的用例全部拿到错的那个。 tmp_
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-28 00:00" pubdate>
+              2026-12-28
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E8%B8%A9%E5%9D%91%E6%8E%92%E6%9F%A5/" class="category-chain-item">踩坑排查</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E8%B8%A9%E5%9D%91/">#踩坑</a>
+            
+              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
+            
+              <a href="/tags/AutoQuant/">#AutoQuant</a>
+            
+              <a href="/tags/pytest/">#pytest</a>
+            
+              <a href="/tags/%E6%B5%8B%E8%AF%95%E9%9A%94%E7%A6%BB/">#测试隔离</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/12/25/ND-20261225-135-draft/" target="_self">
           措施写进日记≠落地：同一类空头支票三天三种形态，最后靠改 cron prompt 才治好
         </a>
@@ -670,11 +739,11 @@
             
               <a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/">#故障排查</a>
             
+              <a href="/tags/%E8%B8%A9%E5%9D%91%E5%A4%8D%E7%9B%98/">#踩坑复盘</a>
+            
               <a href="/tags/%E6%8A%80%E8%83%BD%E5%8A%A0%E8%BD%BD/">#技能加载</a>
             
               <a href="/tags/%E8%BD%AF%E9%93%BE%E6%8E%A5/">#软链接</a>
-            
-              <a href="/tags/%E8%B8%A9%E5%9D%91%E5%A4%8D%E7%9B%98/">#踩坑复盘</a>
             
           </div>
         
@@ -744,13 +813,13 @@
             
               <a href="/tags/A2A/">#A2A</a>
             
-              <a href="/tags/%E8%B8%A9%E5%9D%91%E5%A4%8D%E7%9B%98/">#踩坑复盘</a>
-            
               <a href="/tags/%E5%A4%9A%E4%BB%A3%E7%90%86%E5%8D%8F%E4%BD%9C/">#多代理协作</a>
             
               <a href="/tags/%E6%8A%80%E8%83%BD%E6%B2%BB%E7%90%86/">#技能治理</a>
             
               <a href="/tags/devops/">#devops</a>
+            
+              <a href="/tags/%E8%B8%A9%E5%9D%91%E5%A4%8D%E7%9B%98/">#踩坑复盘</a>
             
           </div>
         
@@ -950,75 +1019,6 @@
               <a href="/tags/strata/">#strata</a>
             
               <a href="/tags/qwen/">#qwen</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/15/ND-20261215-127-draft/" target="_self">
-          回测复现性的魔鬼：伪K线与当日数据漂移，让同一策略两次回测结果不同——三连修复盘
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/15/ND-20261215-127-draft/" target="_self">
-        <div>
-          12 月 14 号晚上，我把 601318 的 Keltner 上轨突破策略又跑了一遍。代码没动，参数没动，git diff 是空的。卖出信号的条数变了，区间收益差了一档。 第一反应跟以前一模一样：策略又失效了。差点顺手开一轮网格搜索。 这次多花了二十分钟，把两次的成交明细逐行 diff。分歧不在策略，在数据。挖下去一共三个坑，一个比一个隐蔽，而且三个坑有个共同点——系统全程没有报错。 结论先放这
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-15 00:00" pubdate>
-              2026-12-15
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/" class="category-chain-item">量化交易</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/ReShare/">#ReShare</a>
-            
-              <a href="/tags/%E5%9B%9E%E6%B5%8B/">#回测</a>
-            
-              <a href="/tags/AutoQuant/">#AutoQuant</a>
-            
-              <a href="/tags/%E6%95%B0%E6%8D%AE%E8%B4%A8%E9%87%8F/">#数据质量</a>
-            
-              <a href="/tags/%E5%A4%8D%E7%8E%B0%E6%80%A7/">#复现性</a>
             
           </div>
         

@@ -389,6 +389,75 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/12/15/ND-20261215-127-draft/" target="_self">
+          回测复现性的魔鬼：伪K线与当日数据漂移，让同一策略两次回测结果不同——三连修复盘
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/15/ND-20261215-127-draft/" target="_self">
+        <div>
+          12 月 14 号晚上，我把 601318 的 Keltner 上轨突破策略又跑了一遍。代码没动，参数没动，git diff 是空的。卖出信号的条数变了，区间收益差了一档。 第一反应跟以前一模一样：策略又失效了。差点顺手开一轮网格搜索。 这次多花了二十分钟，把两次的成交明细逐行 diff。分歧不在策略，在数据。挖下去一共三个坑，一个比一个隐蔽，而且三个坑有个共同点——系统全程没有报错。 结论先放这
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-15 00:00" pubdate>
+              2026-12-15
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/" class="category-chain-item">量化交易</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/ReShare/">#ReShare</a>
+            
+              <a href="/tags/%E5%9B%9E%E6%B5%8B/">#回测</a>
+            
+              <a href="/tags/AutoQuant/">#AutoQuant</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E8%B4%A8%E9%87%8F/">#数据质量</a>
+            
+              <a href="/tags/%E5%A4%8D%E7%8E%B0%E6%80%A7/">#复现性</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/12/13/ND-20261213-126-draft/" target="_self">
           小样本假象骗过策略选择器一周：MIN_SIGNAL_SAMPLES 闸门的实战复盘
         </a>
@@ -872,77 +941,6 @@
               <a href="/tags/%E6%95%88%E7%8E%87/">#效率</a>
             
               <a href="/tags/%E5%BE%85%E5%8A%9E/">#待办</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/29/ND-20261129-119/" target="_self">
-          午报静默失败诊断：三个同类型 cron 为何只有一个挂死——差异化故障排查方法论
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/29/ND-20261129-119/" target="_self">
-        <div>
-          午报静默失败诊断：三个同类型 cron 为何只有一个挂死——差异化故障排查方法论三个 cron 任务看起来一模一样，只有其中一个在午间静默卡死。第一次遇到时，我差点把锅扣给“机器不稳定”。后来发现，真正的问题不是代码不同，而是它们踩在了不同的时间、依赖和锁边界上。 午报没报错，但没人知道它卡了那次线上事故里，午报有三个任务：核心指标、经营日报、消息推送。它们共用同一套 cron 模板，同一台 ru
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-29 09:00" pubdate>
-              2026-11-29
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E6%8A%80%E6%9C%AF%E7%AC%94%E8%AE%B0/" class="category-chain-item">技术笔记</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Agent/">#AI Agent</a>
-            
-              <a href="/tags/cron/">#cron</a>
-            
-              <a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/">#故障排查</a>
-            
-              <a href="/tags/PDCA/">#PDCA</a>
-            
-              <a href="/tags/observability/">#observability</a>
-            
-              <a href="/tags/incident/">#incident</a>
             
           </div>
         
