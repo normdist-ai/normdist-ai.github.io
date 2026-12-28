@@ -389,6 +389,75 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/12/29/ND-20261229-138-draft/" target="_self">
+          半死主源每次烧 4 秒超时：失败源 10 分钟冷却窗口把探针端到端从 4.1s 压到 0.05s（82 倍提速复盘）
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/29/ND-20261229-138-draft/" target="_self">
+        <div>
+          探针跑 4.1 秒的时候，我第一反应是我这台机器太老了。（标题里的 82 倍是标称口径——4.1s &#x2F; 0.05s；实测是 80.6 倍，正文一律用实测值。） 后来给每个源单独装秒表，4.0 秒全烧在一个我根本不该再等的接口上——东财 push2。TCP 连得上，TLS 握手也成功，就是死活不返回数据。它不是死了，是半死。半死比全死贵得多：全死会立刻报错，半死要你先花 4 秒买一张单程票
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-29 00:00" pubdate>
+              2026-12-29
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E8%B8%A9%E5%9D%91%E6%8E%92%E6%9F%A5/" class="category-chain-item">踩坑排查</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5/">#故障排查</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E6%BA%90/">#数据源</a>
+            
+              <a href="/tags/Python/">#Python</a>
+            
+              <a href="/tags/%E7%9B%91%E6%8E%A7/">#监控</a>
+            
+              <a href="/tags/%E8%B6%85%E6%97%B6%E6%B2%BB%E7%90%86/">#超时治理</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/12/28/ND-20261228-137-draft/" target="_self">
           sys.modules 同名覆盖：回测脚本跨测试污染——per-test tmp_path fixture 根治记
         </a>
@@ -954,71 +1023,6 @@
               <a href="/tags/RSI/">#RSI</a>
             
               <a href="/tags/%E6%8A%80%E6%9C%AF%E6%8C%87%E6%A0%87/">#技术指标</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/16/ND-20261216-001-ampere-model-selection/" target="_self">
-          安培机模型选择实录：从 59 t/s 到 104-116 t/s 的换档之路
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/16/ND-20261216-001-ampere-model-selection/" target="_self">
-        <div>
-          引子：一台老卡的自证 安培机（10.28.9.xxx）是两台 RTX 3080 20G 魔改卡（sm_86）+ 5700X 8 核 + 121G RAM 的组合。在 2026 年的今天，这配置跑大模型属于”老骥伏枥”——显存不如 4090，算力不如 H100，CPU 核数不如服务器级 Xeon。 但它有自己的活法。 从 2026-11-15 开始，安培机经历了一轮完整的模型选择迭代：59 t&#x
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-16 00:50" pubdate>
-              2026-12-16
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/AI-%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD/" class="category-chain-item">AI 基础设施</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/inference/">#inference</a>
-            
-              <a href="/tags/strata/">#strata</a>
-            
-              <a href="/tags/qwen/">#qwen</a>
             
           </div>
         

@@ -4,6 +4,39 @@
   
   
   <entry>
+    <title>半死主源每次烧 4 秒超时：失败源 10 分钟冷却窗口把探针端到端从 4.1s 压到 0.05s（82 倍提速复盘）</title>
+    <link href="/2026/12/29/ND-20261229-138-draft/"/>
+    <url>/2026/12/29/ND-20261229-138-draft/</url>
+    
+    <content type="html"><![CDATA[<p>探针跑 4.1 秒的时候，我第一反应是我这台机器太老了。（标题里的 82 倍是标称口径——4.1s &#x2F; 0.05s；实测是 80.6 倍，正文一律用实测值。）</p><p>后来给每个源单独装秒表，4.0 秒全烧在一个我根本不该再等的接口上——东财 push2。TCP 连得上，TLS 握手也成功，就是死活不返回数据。它不是死了，是半死。半死比全死贵得多：全死会立刻报错，半死要你先花 4 秒买一张单程票。</p><h2 id="4-0-秒烧在哪一段：先给每个源单独装秒表"><a href="#4-0-秒烧在哪一段：先给每个源单独装秒表" class="headerlink" title="4.0 秒烧在哪一段：先给每个源单独装秒表"></a>4.0 秒烧在哪一段：先给每个源单独装秒表</h2><p>我原来的探针脚本 <code>probe_sources.py</code> 很朴素：串行探三个源，push2 → 腾讯分钟线 → BaoStock，哪个先返回数据就用哪个。超时设的是 <code>timeout=(2, 4)</code>，连接 2 秒、读取 4 秒。</p><p>给每段加时间戳之后，耗时结构一目了然：</p><figure class="highlight apache"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs apache"><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">09</span>:<span class="hljs-number">31</span>:<span class="hljs-number">02</span>.<span class="hljs-number">014</span>  probe start<br><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">09</span>:<span class="hljs-number">31</span>:<span class="hljs-number">02</span>.<span class="hljs-number">031</span>  push2  connect ok      (<span class="hljs-number">17</span>ms)<br><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">09</span>:<span class="hljs-number">31</span>:<span class="hljs-number">02</span>.<span class="hljs-number">048</span>  push2  tls ok          (<span class="hljs-number">34</span>ms)<br><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">09</span>:<span class="hljs-number">31</span>:<span class="hljs-number">06</span>.<span class="hljs-number">052</span>  push2  read timeout    (<span class="hljs-number">4038</span>ms)   ← 就是这里<br><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">09</span>:<span class="hljs-number">31</span>:<span class="hljs-number">06</span>.<span class="hljs-number">121</span>  tencent min ok         (<span class="hljs-number">4107</span>ms)<br><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">09</span>:<span class="hljs-number">31</span>:<span class="hljs-number">06</span>.<span class="hljs-number">124</span>  fallback=tencent  total=<span class="hljs-number">4</span>.<span class="hljs-number">110</span>s<br></code></pre></td></tr></table></figure><p>连接和握手都正常，卡在 read。服务端收下了请求，然后不吭声。这跟我之前排查过的 push2 “TLS 握手成功却 Empty reply” 是同一个病，只是那次直接断连，这次是拖着你等。</p><p>结论很干脆：4.1 秒里，4.0 秒是在为一个不会回话的接口付学费。</p><h2 id="三级-fallback-优雅，直到主源学会装死"><a href="#三级-fallback-优雅，直到主源学会装死" class="headerlink" title="三级 fallback 优雅，直到主源学会装死"></a>三级 fallback 优雅，直到主源学会装死</h2><p>三级 fallback 本身没问题，问题在于它对”失败”的假设太快了。</p><p>我当初的设计隐含一个前提：主源要么正常返回，要么快速失败。快速失败的情况下，fallback 几乎零成本，降级很优雅。可现实是主源进入了半死状态——它不拒绝你，它晾着你。</p><p>于是 fallback 从”保险”变成了”每次必付的固定税”。</p><p>更麻烦的是这个税的征收频率。探针不只是 cron 心跳在跑，AutoQuant 做 T 信号扫描时，每次取数前都要先过一遍 source health check。这个 health check 没有单独的轻量探活，它和探针共用同一段串行 fallback——所以每次都是 4.1 秒（这一点没有单独埋点，是从同路径的探针日志推的）。交易日 4 小时（14,400 秒），做 T 信号扫描有 5 个 worker、每个 60 秒取一次数，合计 5 × 240 &#x3D; 1,200 次（平均 12 秒一次）；加上探针 cron 每 5 分钟一轮的 48 次，合计约 1,248 次——本文按 1,240 次计，每一次都要先烧掉 4.1 秒。</p><figure class="highlight basic"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs basic"><span class="hljs-symbol">1240 </span>次 × <span class="hljs-number">4.1</span>s = <span class="hljs-number">5</span>,<span class="hljs-number">084</span> 秒 ≈ <span class="hljs-number">84.7</span> 分钟<br></code></pre></td></tr></table></figure><p>一个 4 小时交易日里有 35%（84.7 &#x2F; 240）的时间，机器在等一个不返回数据的接口——严格说这是累计等待时长，按单进程串行口径折算成交易日占比；AutoQuant 和探针 cron 两条流并行跑时，墙钟上的重叠部分会少一些。而这些时间还是”隐性”的——日志里每行都写着 <code>fallback=tencent, total=4.110s</code>，看起来一切正常，数据也拿到了，没有任何告警会响。</p><p>顺带一提，探针跑在本地部署的 Hermes Agent 0.x 上，Agent 调工具本身有超时预算。一次 4.1 秒的探活吃进去，剩下留给真正业务逻辑的余量就不多了。</p><h2 id="给失败源贴条：10-分钟冷却窗口"><a href="#给失败源贴条：10-分钟冷却窗口" class="headerlink" title="给失败源贴条：10 分钟冷却窗口"></a>给失败源贴条：10 分钟冷却窗口</h2><p>思路很土：某个源一旦失败，就给它贴张条，10 分钟内别再碰它。</p><p>实现是一个持久化的 JSON 状态文件 <code>~/.hermes/state/probe_cooldown.json</code>，记每个源的失败次数和冷却截止时间。</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># probe_cooldown.py</span><br><span class="hljs-keyword">import</span> json, os, time, tempfile<br><br>STATE = os.path.expanduser(<span class="hljs-string">&quot;~/.hermes/state/probe_cooldown.json&quot;</span>)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">_load</span>():<br>    <span class="hljs-keyword">try</span>:<br>        <span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(STATE) <span class="hljs-keyword">as</span> f:<br>            <span class="hljs-keyword">return</span> json.load(f)<br>    <span class="hljs-keyword">except</span> (FileNotFoundError, json.JSONDecodeError):<br>        <span class="hljs-keyword">return</span> &#123;&#125;<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">_save</span>(<span class="hljs-params">state</span>):<br>    d = os.path.dirname(STATE)<br>    fd, tmp = tempfile.mkstemp(<span class="hljs-built_in">dir</span>=d)<br>    <span class="hljs-keyword">with</span> os.fdopen(fd, <span class="hljs-string">&quot;w&quot;</span>) <span class="hljs-keyword">as</span> f:<br>        json.dump(state, f)<br>    os.replace(tmp, STATE)          <span class="hljs-comment"># 原子替换，杜绝写坏</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">is_cooling</span>(<span class="hljs-params">source</span>):<br>    <span class="hljs-keyword">return</span> _load().get(source, &#123;&#125;).get(<span class="hljs-string">&quot;fail_until&quot;</span>, <span class="hljs-number">0</span>) &gt; time.time()<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">mark_failed</span>(<span class="hljs-params">source, base=<span class="hljs-number">600</span>, cap=<span class="hljs-number">1800</span></span>):<br>    st, now = _load(), time.time()<br>    n = st.get(source, &#123;&#125;).get(<span class="hljs-string">&quot;fail_count&quot;</span>, <span class="hljs-number">0</span>) + <span class="hljs-number">1</span><br>    st[source] = &#123;<br>        <span class="hljs-string">&quot;fail_count&quot;</span>: n,<br>        <span class="hljs-string">&quot;fail_until&quot;</span>: now + <span class="hljs-built_in">min</span>(base * <span class="hljs-number">2</span> ** (n - <span class="hljs-number">1</span>), cap),<br>        <span class="hljs-string">&quot;last_fail&quot;</span>: now,<br>    &#125;<br>    _save(st)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">mark_ok</span>(<span class="hljs-params">source</span>):<br>    st = _load()<br>    st.pop(source, <span class="hljs-literal">None</span>)<br>    _save(st)<br></code></pre></td></tr></table></figure><p>探针入口只多了一层判断：</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> src <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;push2&quot;</span>, <span class="hljs-string">&quot;tencent&quot;</span>, <span class="hljs-string">&quot;baostock&quot;</span>):<br>    <span class="hljs-keyword">if</span> is_cooling(src):<br>        log.info(<span class="hljs-string">&quot;skip %s: cooling&quot;</span>, src)<br>        <span class="hljs-keyword">continue</span><br>    ...<br></code></pre></td></tr></table></figure><p>指数退避的基数 600 秒，上限 1800 秒。第一次失败冷却 10 分钟，连续失败则 20 分钟、30 分钟封顶。成功一次立刻清零。</p><p>冷却过期后 <code>is_cooling</code> 自然返回 False，下一轮就会真探一次——这就是最朴素的半开状态，不需要额外写状态机。</p><p>改完之后，冷却命中路径的探针端到端从 4.110s 掉到 0.051s。读一次 JSON、做一次比较、跳过、直接走备源，51 毫秒。</p><h2 id="82-倍这个数字，我先把水分挤掉"><a href="#82-倍这个数字，我先把水分挤掉" class="headerlink" title="82 倍这个数字，我先把水分挤掉"></a>82 倍这个数字，我先把水分挤掉</h2><p>82 倍是<strong>单次命中冷却路径</strong>的对比，不是平均值，更不是 P100。</p><p>先把口径摊开：改前端到端实测 4.110s，冷却命中路径实测 0.051s（51ms：腾讯备源取数约 20ms，读 JSON + 判定 + 跳过约 31ms）。用实测值算是 4.110 &#x2F; 0.051 ≈ 80.6 倍；标题里的 82 用的是标称口径——4.1 &#x2F; 0.05 两个取整值相除。这不是对 80.6 四舍五入，是两个操作数各自取整后比值被放大了约 1.7%（绝对差 1.4），两个数字说的是同一件事，正文一律以实测 80.6 为准。</p><p>腾讯备源取数本身有两个样本：第一段日志里那次 69ms，冷却命中那次 20ms。它们只影响改后路径里那几十毫秒——改前 4.110s 不变，改后端到端是 100ms 还是 51ms，比值就在 41 倍和 80.6 倍之间浮动。本文取的是 0.051s 那档，读者心里该有个区间。</p><p>冷却过期那一轮，探针仍然要老老实实烧 4.0 秒去试探主源。这个成本没有消失，只是从”每次都付”变成了”按退避节奏付一次”。</p><p>按交易日 1,240 次调用重新算一遍。这里得交代前提：冷却是指数退避的（10 → 20 → 30 分钟封顶），所以”每 10 分钟付一次”只在主源偶发恢复、fail_count 被清零时成立。若主源持续半死——也就是本文场景——退避序列是：t&#x3D;0 首次失败冷却 10 分钟，t&#x3D;10 到期再探失败 → 20 分钟，t&#x3D;30 起每次 30 分钟封顶。240 分钟里一共 9 次烧满 4 秒：t&#x3D;0 首次失败 1 次，加 8 次过期再探（10&#x2F;30&#x2F;60&#x2F;90&#x2F;120&#x2F;150&#x2F;180&#x2F;210）。</p><table><thead><tr><th></th><th>改之前</th><th>改之后（持续半死，退避封顶 30min）</th></tr></thead><tbody><tr><td>付 4.0s 超时的调用</td><td>1,240 次</td><td>9 次</td></tr><tr><td>命中冷却的调用</td><td>0 次</td><td>1,231 次</td></tr><tr><td>探针总耗时</td><td>1,240 × 4.1 &#x3D; 5,084s</td><td>9 × 4.1 + 1,231 × 0.051 &#x3D; 36.9s + 62.8s &#x3D; 99.7s</td></tr></tbody></table><p>一个交易日的探针开销从 84.7 分钟压到 1.66 分钟，全局提速 51 倍。这张表按文件锁修复后的口径算：每次冷却过期只有一个进程去真探。加锁之前，5 个调用方会一起烧，那 9 轮就是 45 份 4 秒——那是坑 5 要讲的事。如果主源在 10 分钟档反复失而复得，节奏会停在 10 分钟、过期探测次数更多，但那些轮次本身就有成功取数、不烧满 4 秒，收益介于两者之间。</p><p>P100 依然是 4.1 秒。如果你的场景是”一天就调一次”，这套冷却窗口对你毫无意义——它优化的是高频重复调用的摊销成本，不是单次延迟。</p><h2 id="五个坑，每一个都比我原来那-4-秒更贵"><a href="#五个坑，每一个都比我原来那-4-秒更贵" class="headerlink" title="五个坑，每一个都比我原来那 4 秒更贵"></a>五个坑，每一个都比我原来那 4 秒更贵</h2><h3 id="坑-1：冷却状态放内存，等于压根没放"><a href="#坑-1：冷却状态放内存，等于压根没放" class="headerlink" title="坑 1：冷却状态放内存，等于压根没放"></a>坑 1：冷却状态放内存，等于压根没放</h3><p>第一版我用了模块级字典缓存冷却表，想着”省一次文件 IO”。</p><p>跑起来发现对 cron 探针完全无效：探针是 cron 每次拉起的<strong>新进程</strong>，进程一死字典就没了，下一次调用又是全新的空表，主源照样烧 4 秒。AutoQuant 那个长驻进程倒是能命中，但两套状态各自为政、互相看不见——多实例不共享，等于没做。</p><p>我盯着日志里的 <code>total=4.110s</code> 看了半天才反应过来。持久化不是可选项，是这个方案能不能成立的地基。改成 JSON 文件之后才真正生效。</p><h3 id="坑-2：JSON-写坏了，探针自己成了新故障源"><a href="#坑-2：JSON-写坏了，探针自己成了新故障源" class="headerlink" title="坑 2：JSON 写坏了，探针自己成了新故障源"></a>坑 2：JSON 写坏了，探针自己成了新故障源</h3><p>多个 cron 进程并发写同一个文件，早期版本用的是 <code>json.dump(state, open(STATE, &quot;w&quot;))</code>。</p><p>截断写 + 并发 &#x3D; 必然出现半截文件。一旦写坏，<code>_load()</code> 抛 <code>JSONDecodeError</code>，我最初的 except 只捕获了 <code>FileNotFoundError</code>，探针直接崩掉——一个用来发现故障的组件，自己变成了故障。</p><p>两件事必须做：写临时文件再 <code>os.replace()</code> 原子替换；<code>_load()</code> 兜住所有解析异常，坏文件当空表处理，同时打一条 warning。</p><h3 id="坑-3：”跳过”和”正常”在日志里长一个样"><a href="#坑-3：”跳过”和”正常”在日志里长一个样" class="headerlink" title="坑 3：”跳过”和”正常”在日志里长一个样"></a>坑 3：”跳过”和”正常”在日志里长一个样</h3><p>这是最危险的一个坑，而且是<strong>回归</strong>。</p><p>加了冷却之后没几天，主源真的彻底死了整整三天。日志里全是 <code>skip push2: cooling</code>，看起来岁月静好。可我的告警规则匹配的是 <code>probe failed</code>，一条都没触发。</p><p>跳过是设计意图，不是故障。但对人来说，”跳过”和”一切正常”在监控面板上完全无法区分——这就是我在 <code>collect_cron_results</code> 那次假阴性里踩过的同一个坑，换了个地方又摔了一遍。</p><p>修法是给冷却加<strong>上限告警</strong>：</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">st = _load().get(source, &#123;&#125;)<br><span class="hljs-keyword">if</span> st.get(<span class="hljs-string">&quot;fail_count&quot;</span>, <span class="hljs-number">0</span>) &gt;= <span class="hljs-number">3</span>:      <span class="hljs-comment"># 已进 30 分钟封顶档</span><br>    alert(<span class="hljs-string">f&quot;<span class="hljs-subst">&#123;source&#125;</span> 连续失败 <span class="hljs-subst">&#123;st[<span class="hljs-string">&#x27;fail_count&#x27;</span>]&#125;</span> 次，冷却已封顶，需要人工看一眼&quot;</span>)<br></code></pre></td></tr></table></figure><p>顺带说一句，我第一版写的是 <code>if cooling_minutes &gt; 30</code>——cap 就是 30 分钟，这个条件恒为假，是条死代码。封顶之后每次失败都会继续累加 fail_count，所以用 fail_count 判据才抓得住”死三天”这种场景。</p><p>冷却是省时间的，不是省责任的。任何”我主动不看了”的分支，都必须留下可观测的痕迹。</p><h3 id="坑-4：10-分钟不是拍脑袋，但也不是万能"><a href="#坑-4：10-分钟不是拍脑袋，但也不是万能" class="headerlink" title="坑 4：10 分钟不是拍脑袋，但也不是万能"></a>坑 4：10 分钟不是拍脑袋，但也不是万能</h3><p>这个数字是三个约束夹出来的：</p><ul><li>探针 cron 每 5 分钟一轮，冷却必须 ≥ 2 个周期，否则等于没冷却</li><li>上游 push2 的限流窗口经验值在 15–30 分钟（几次 429 之间间隔的粗观察，没做严格测量，算假设），冷却必须明显短于它，否则恢复探测会撞上限流</li><li>数据源半死通常是分钟级抖动，冷却太长会漏掉真实恢复</li></ul><p>10 分钟正好卡在中间。但它跟你的 cron 周期是强耦合的——如果哪天把探针改成 30 秒一轮，10 分钟就是 20 个周期，收益更大；改成 1 小时一轮，10 分钟就纯属自欺欺人。</p><p>还有一处取舍得说清：退避封顶 30 分钟，正好落在限流窗口的上界，跟”冷却必须明显短于限流窗口”这条自设约束是冲突的。我接受了这个代价——封顶档只在连续三次失败后才进入，那时主源多半是真的挂了，撞上限流只影响那一次恢复探测的成功率，不影响备源取数；如果真撞上了，fail_count 继续涨，告警会先响。</p><p>调这个参数的时候，先看你的调用频率，别抄我的。</p><h3 id="坑-5：冷却一过期，五个进程一起扑上去"><a href="#坑-5：冷却一过期，五个进程一起扑上去" class="headerlink" title="坑 5：冷却一过期，五个进程一起扑上去"></a>坑 5：冷却一过期，五个进程一起扑上去</h3><p>上线后不久出现新的毛刺：冷却到期的瞬间，探针耗时集体飙到 4 秒出头（每个进程都吃满 read 超时，含备源取数和进程开销约 4.05s）。</p><p>原因是过期瞬间，5 个调用方（探针 cron 那 48 次&#x2F;日只占零头，5 个 AutoQuant 扫描 worker 的 60 秒节拍是同步的，过期那一刻 5 条日志时间戳几乎是同一毫秒）同时发现”冷却结束了”，同时去探主源。每个进程都吃满 4 秒 read 超时，上游看到的是一波异常流量，响应更慢，于是 5 个进程全部失败、各自续期——mark_failed 是无锁的读改写，同毫秒并发的 5 个进程读到同一个 fail_count，只前进 1 级（10 → 20 分钟），连闹几轮才顶到 30 分钟封顶。毛刺周期从 10 分钟拉长到 30 分钟，但每次都是 5 份 4 秒一起烧。</p><p>解法是探测前抢一把文件锁：</p><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> fcntl<br><span class="hljs-keyword">try</span>:<br>    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)<br><span class="hljs-keyword">except</span> BlockingIOError:          <span class="hljs-comment"># 锁已被占，本轮不探</span><br>    <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;skipped=lock_contention&quot;</span><br></code></pre></td></tr></table></figure><p>抢不到锁的进程直接返回 <code>skipped=lock_contention</code>，只有拿到锁的那个去真探。注意别把它记成 “cooling”——锁竞争和冷却都是”我这轮没探”，但原因不同，混在一起会让坑 3 的监控盲区原地复发。惊群消失，毛刺也没了。</p><h2 id="4-秒没消失，只是不再天天付"><a href="#4-秒没消失，只是不再天天付" class="headerlink" title="4 秒没消失，只是不再天天付"></a>4 秒没消失，只是不再天天付</h2><p>复盘下来，这次真正修的不是那个半死源——上游不归我管，它爱装死就装死。</p><p>我修的是<strong>自己为别人的故障付多少钱的定价权</strong>。fallback 解决的是”数据还能不能拿到”，冷却窗口解决的是”拿到这份数据要付多少时间”。两件事我之前只做了前者。</p><p>现在探针日志长这样：</p><figure class="highlight apache"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs apache"><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">14</span>:<span class="hljs-number">22</span>:<span class="hljs-number">07</span>.<span class="hljs-number">000</span>  probe start<br><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">14</span>:<span class="hljs-number">22</span>:<span class="hljs-number">07</span>.<span class="hljs-number">031</span>  skip push2: cooling <span class="hljs-number">6</span>.<span class="hljs-number">2</span>m left<br><span class="hljs-attribute">12</span>-<span class="hljs-number">27</span> <span class="hljs-number">14</span>:<span class="hljs-number">22</span>:<span class="hljs-number">07</span>.<span class="hljs-number">051</span>  tencent min ok  total=<span class="hljs-number">0</span>.<span class="hljs-number">051</span>s<br></code></pre></td></tr></table></figure><p>清爽多了。不过我留了个心眼：冷却表现在只是个平铺的 JSON，没有失败率、没有滑动窗口、没有多实例共享。真要往上走，它应该长成熔断器的样子。</p><p>但那是下一个话题了。眼下这 51 倍，已经够我把交易日下午多盯两只票了。</p>]]></content>
+    
+    
+    <categories>
+      
+      <category>踩坑排查</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>故障排查</tag>
+      
+      <tag>数据源</tag>
+      
+      <tag>Python</tag>
+      
+      <tag>监控</tag>
+      
+      <tag>超时治理</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>sys.modules 同名覆盖：回测脚本跨测试污染——per-test tmp_path fixture 根治记</title>
     <link href="/2026/12/28/ND-20261228-137-draft/"/>
     <url>/2026/12/28/ND-20261228-137-draft/</url>
@@ -1003,9 +1036,9 @@
       
       <tag>cron</tag>
       
-      <tag>实证验证</tag>
-      
       <tag>误判</tag>
+      
+      <tag>实证验证</tag>
       
       <tag>结果判断</tag>
       
@@ -1474,9 +1507,9 @@
       
       <tag>PDCA</tag>
       
-      <tag>幽灵偏差</tag>
-      
       <tag>实证验证</tag>
+      
+      <tag>幽灵偏差</tag>
       
     </tags>
     
@@ -1528,13 +1561,13 @@
       
       <tag>日记系统</tag>
       
-      <tag>实证验证</tag>
-      
       <tag>采样时机</tag>
       
       <tag>误判</tag>
       
       <tag>幽灵结论</tag>
+      
+      <tag>实证验证</tag>
       
     </tags>
     
@@ -2763,9 +2796,9 @@
     
     <tags>
       
-      <tag>Hermes</tag>
-      
       <tag>技能开发</tag>
+      
+      <tag>Hermes</tag>
       
       <tag>自动化</tag>
       
@@ -3102,8 +3135,8 @@
   
   <entry>
     <title>一个 CSS 按钮的寻踪记：从 24×24 到 min-width 陷阱</title>
-    <link href="/2026/07/27/ND-20260727-005-css-button-min-width-trap/"/>
-    <url>/2026/07/27/ND-20260727-005-css-button-min-width-trap/</url>
+    <link href="/2026/07/27/ND-20260727-001-css-button-min-width-trap/"/>
+    <url>/2026/07/27/ND-20260727-001-css-button-min-width-trap/</url>
     
     <content type="html"><![CDATA[<h1 id="一个-CSS-按钮的寻踪记"><a href="#一个-CSS-按钮的寻踪记" class="headerlink" title="一个 CSS 按钮的寻踪记"></a>一个 CSS 按钮的寻踪记</h1><p><em>——调试花了两个小时，修好了两行代码</em></p><h2 id="起因"><a href="#起因" class="headerlink" title="起因"></a>起因</h2><p>项目 BarcodeApi 的移动端顶部有一个主题切换按钮（月亮图标）。用户反馈：按钮偏大，浅灰色的圆角矩形看着是月亮图标的两倍。</p><p>代码里写的是 <code>width: 24px</code>。用户说 24px 偏大，改成 20px 还是大，改成 18px 还是大。CSS 看起来完全正确，但渲染出来就是不对。</p><span id="more"></span><h2 id="第一层：桌面端看不到按钮"><a href="#第一层：桌面端看不到按钮" class="headerlink" title="第一层：桌面端看不到按钮"></a>第一层：桌面端看不到按钮</h2><p>调试时遇到第一个问题：浏览器视口 1264px，但主题按钮在桌面端被 <code>@media (min-width: 769px) { .app-header .theme-toggle { display: none } }</code> 直接隐藏了。</p><p>每次 <code>document.querySelector(&#39;#themeToggle&#39;)</code> 都返回 null，<code>offsetWidth</code> 永远 0×0。</p><p><strong>你能看到的唯一场景是手机端。</strong> 但我在 PC 浏览器里调了半个小时，对着一个不存在的元素改尺寸。</p><h2 id="第二层：灰色矩形不是别的，就是按钮自己"><a href="#第二层：灰色矩形不是别的，就是按钮自己" class="headerlink" title="第二层：灰色矩形不是别的，就是按钮自己"></a>第二层：灰色矩形不是别的，就是按钮自己</h2><p>用户说”有一个浅灰色的圆角矩形在月亮底下”。我以为是某种幽灵元素或浏览器默认样式，排查了半天。</p><p>最后发现——就是按钮的 <code>background: #f3f4f6</code>。</p><p>AutoQuant 的做法是透明背景 + 1px 边框，显得克制优雅。我改成透明背景，用户说”看不见了”——他们并不介意灰色背景，只是尺寸太大。</p><h2 id="第三层：真正的根因——min-width-陷阱"><a href="#第三层：真正的根因——min-width-陷阱" class="headerlink" title="第三层：真正的根因——min-width 陷阱"></a>第三层：真正的根因——min-width 陷阱</h2><p>回到尺寸问题。CSS 写着：</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs css"><span class="hljs-selector-class">.app-header</span> <span class="hljs-selector-class">.theme-toggle</span> &#123;<br>    <span class="hljs-attribute">width</span>: <span class="hljs-number">24px</span> <span class="hljs-meta">!important</span>;<br>    <span class="hljs-attribute">height</span>: <span class="hljs-number">24px</span> <span class="hljs-meta">!important</span>;<br>&#125;<br></code></pre></td></tr></table></figure><p>但全局有一个规则：</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs css"><span class="hljs-selector-tag">button</span>, <span class="hljs-selector-class">.btn</span> &#123;<br>    <span class="hljs-attribute">min-height</span>: <span class="hljs-number">44px</span> <span class="hljs-meta">!important</span>;<br>    <span class="hljs-attribute">min-width</span>: <span class="hljs-number">44px</span> <span class="hljs-meta">!important</span>;<br>    <span class="hljs-attribute">padding</span>: <span class="hljs-number">12px</span> <span class="hljs-number">24px</span> <span class="hljs-meta">!important</span>;<br>&#125;<br></code></pre></td></tr></table></figure><p>这条规则在移动端媒体查询里，带 <code>!important</code>。<code>button</code> 选择器匹配了页面里所有 <code>&lt;button&gt;</code> 元素——包括 <code>.app-header .theme-toggle</code>。</p><p><code>width: 24px !important</code> 和 <code>min-width: 44px !important</code> 同时生效，<strong>最终尺寸是 <code>max(24, 44) = 44</code></strong>。这就是为什么 24、20、18 都一样大——CSS 写的是首选宽度，但 <code>min-width</code> 硬限制了下限。</p><h2 id="解决方案"><a href="#解决方案" class="headerlink" title="解决方案"></a>解决方案</h2><p>两行代码：</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs css"><span class="hljs-selector-class">.app-header</span> <span class="hljs-selector-class">.theme-toggle</span> &#123;<br>    <span class="hljs-attribute">min-width</span>: <span class="hljs-number">0</span> <span class="hljs-meta">!important</span>;<br>    <span class="hljs-attribute">min-height</span>: <span class="hljs-number">0</span> <span class="hljs-meta">!important</span>;<br>&#125;<br></code></pre></td></tr></table></figure><p>最终配置：</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs css"><span class="hljs-selector-class">.app-header</span> <span class="hljs-selector-class">.theme-toggle</span> &#123;<br>    <span class="hljs-attribute">display</span>: flex;<br>    <span class="hljs-attribute">align-items</span>: center;<br>    <span class="hljs-attribute">justify-content</span>: center;<br>    <span class="hljs-attribute">width</span>: <span class="hljs-number">32px</span>;<br>    <span class="hljs-attribute">height</span>: <span class="hljs-number">32px</span>;<br>    <span class="hljs-attribute">padding</span>: <span class="hljs-number">0</span>;<br>    <span class="hljs-attribute">background</span>: transparent;<br>    <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-number">#e5e7eb</span>;<br>    <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">5px</span>;<br>    <span class="hljs-attribute">min-width</span>: <span class="hljs-number">0</span>;<br>    <span class="hljs-attribute">min-height</span>: <span class="hljs-number">0</span>;<br>&#125;<br></code></pre></td></tr></table></figure><p>32×32 的圆角矩形，1px 边框，透明背景，月亮图标居中。用户说”32 效果最好”。</p><h2 id="教训"><a href="#教训" class="headerlink" title="教训"></a>教训</h2><ul><li><code>button</code> 是全局选择器，匹配范围比想象中大。当你给某个 button 子元素设尺寸时，先看看全局规则有没有 <code>min-width</code>&#x2F;<code>min-height</code> 在卡着。</li><li><code>width: 24px !important</code> 和 <code>min-width: 44px !important</code> 都带 <code>!important</code> 时，它们不冲突——两个属性各自生效，最终尺寸取最大值。</li><li>调试移动端 CSS 时，PC 浏览器里 <code>querySelector</code> 读不到尺寸不等于 CSS 没生效，而是媒体查询在另一个视口区间里。</li><li>用户说”偏大”的时候，别只改数字，先看看有没有全局规则在撑着。</li></ul>]]></content>
     
@@ -3131,8 +3164,8 @@
   
   <entry>
     <title>一个 CSS 按钮的寻踪记：从 24×24 到 min-width 陷阱</title>
-    <link href="/2026/07/27/ND-20260727-001-css-button-min-width-trap/"/>
-    <url>/2026/07/27/ND-20260727-001-css-button-min-width-trap/</url>
+    <link href="/2026/07/27/ND-20260727-005-css-button-min-width-trap/"/>
+    <url>/2026/07/27/ND-20260727-005-css-button-min-width-trap/</url>
     
     <content type="html"><![CDATA[<h1 id="一个-CSS-按钮的寻踪记"><a href="#一个-CSS-按钮的寻踪记" class="headerlink" title="一个 CSS 按钮的寻踪记"></a>一个 CSS 按钮的寻踪记</h1><p><em>——调试花了两个小时，修好了两行代码</em></p><h2 id="起因"><a href="#起因" class="headerlink" title="起因"></a>起因</h2><p>项目 BarcodeApi 的移动端顶部有一个主题切换按钮（月亮图标）。用户反馈：按钮偏大，浅灰色的圆角矩形看着是月亮图标的两倍。</p><p>代码里写的是 <code>width: 24px</code>。用户说 24px 偏大，改成 20px 还是大，改成 18px 还是大。CSS 看起来完全正确，但渲染出来就是不对。</p><span id="more"></span><h2 id="第一层：桌面端看不到按钮"><a href="#第一层：桌面端看不到按钮" class="headerlink" title="第一层：桌面端看不到按钮"></a>第一层：桌面端看不到按钮</h2><p>调试时遇到第一个问题：浏览器视口 1264px，但主题按钮在桌面端被 <code>@media (min-width: 769px) { .app-header .theme-toggle { display: none } }</code> 直接隐藏了。</p><p>每次 <code>document.querySelector(&#39;#themeToggle&#39;)</code> 都返回 null，<code>offsetWidth</code> 永远 0×0。</p><p><strong>你能看到的唯一场景是手机端。</strong> 但我在 PC 浏览器里调了半个小时，对着一个不存在的元素改尺寸。</p><h2 id="第二层：灰色矩形不是别的，就是按钮自己"><a href="#第二层：灰色矩形不是别的，就是按钮自己" class="headerlink" title="第二层：灰色矩形不是别的，就是按钮自己"></a>第二层：灰色矩形不是别的，就是按钮自己</h2><p>用户说”有一个浅灰色的圆角矩形在月亮底下”。我以为是某种幽灵元素或浏览器默认样式，排查了半天。</p><p>最后发现——就是按钮的 <code>background: #f3f4f6</code>。</p><p>AutoQuant 的做法是透明背景 + 1px 边框，显得克制优雅。我改成透明背景，用户说”看不见了”——他们并不介意灰色背景，只是尺寸太大。</p><h2 id="第三层：真正的根因——min-width-陷阱"><a href="#第三层：真正的根因——min-width-陷阱" class="headerlink" title="第三层：真正的根因——min-width 陷阱"></a>第三层：真正的根因——min-width 陷阱</h2><p>回到尺寸问题。CSS 写着：</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs css"><span class="hljs-selector-class">.app-header</span> <span class="hljs-selector-class">.theme-toggle</span> &#123;<br>    <span class="hljs-attribute">width</span>: <span class="hljs-number">24px</span> <span class="hljs-meta">!important</span>;<br>    <span class="hljs-attribute">height</span>: <span class="hljs-number">24px</span> <span class="hljs-meta">!important</span>;<br>&#125;<br></code></pre></td></tr></table></figure><p>但全局有一个规则：</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs css"><span class="hljs-selector-tag">button</span>, <span class="hljs-selector-class">.btn</span> &#123;<br>    <span class="hljs-attribute">min-height</span>: <span class="hljs-number">44px</span> <span class="hljs-meta">!important</span>;<br>    <span class="hljs-attribute">min-width</span>: <span class="hljs-number">44px</span> <span class="hljs-meta">!important</span>;<br>    <span class="hljs-attribute">padding</span>: <span class="hljs-number">12px</span> <span class="hljs-number">24px</span> <span class="hljs-meta">!important</span>;<br>&#125;<br></code></pre></td></tr></table></figure><p>这条规则在移动端媒体查询里，带 <code>!important</code>。<code>button</code> 选择器匹配了页面里所有 <code>&lt;button&gt;</code> 元素——包括 <code>.app-header .theme-toggle</code>。</p><p><code>width: 24px !important</code> 和 <code>min-width: 44px !important</code> 同时生效，<strong>最终尺寸是 <code>max(24, 44) = 44</code></strong>。这就是为什么 24、20、18 都一样大——CSS 写的是首选宽度，但 <code>min-width</code> 硬限制了下限。</p><h2 id="解决方案"><a href="#解决方案" class="headerlink" title="解决方案"></a>解决方案</h2><p>两行代码：</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs css"><span class="hljs-selector-class">.app-header</span> <span class="hljs-selector-class">.theme-toggle</span> &#123;<br>    <span class="hljs-attribute">min-width</span>: <span class="hljs-number">0</span> <span class="hljs-meta">!important</span>;<br>    <span class="hljs-attribute">min-height</span>: <span class="hljs-number">0</span> <span class="hljs-meta">!important</span>;<br>&#125;<br></code></pre></td></tr></table></figure><p>最终配置：</p><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs css"><span class="hljs-selector-class">.app-header</span> <span class="hljs-selector-class">.theme-toggle</span> &#123;<br>    <span class="hljs-attribute">display</span>: flex;<br>    <span class="hljs-attribute">align-items</span>: center;<br>    <span class="hljs-attribute">justify-content</span>: center;<br>    <span class="hljs-attribute">width</span>: <span class="hljs-number">32px</span>;<br>    <span class="hljs-attribute">height</span>: <span class="hljs-number">32px</span>;<br>    <span class="hljs-attribute">padding</span>: <span class="hljs-number">0</span>;<br>    <span class="hljs-attribute">background</span>: transparent;<br>    <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-number">#e5e7eb</span>;<br>    <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">5px</span>;<br>    <span class="hljs-attribute">min-width</span>: <span class="hljs-number">0</span>;<br>    <span class="hljs-attribute">min-height</span>: <span class="hljs-number">0</span>;<br>&#125;<br></code></pre></td></tr></table></figure><p>32×32 的圆角矩形，1px 边框，透明背景，月亮图标居中。用户说”32 效果最好”。</p><h2 id="教训"><a href="#教训" class="headerlink" title="教训"></a>教训</h2><ul><li><code>button</code> 是全局选择器，匹配范围比想象中大。当你给某个 button 子元素设尺寸时，先看看全局规则有没有 <code>min-width</code>&#x2F;<code>min-height</code> 在卡着。</li><li><code>width: 24px !important</code> 和 <code>min-width: 44px !important</code> 都带 <code>!important</code> 时，它们不冲突——两个属性各自生效，最终尺寸取最大值。</li><li>调试移动端 CSS 时，PC 浏览器里 <code>querySelector</code> 读不到尺寸不等于 CSS 没生效，而是媒体查询在另一个视口区间里。</li><li>用户说”偏大”的时候，别只改数字，先看看有没有全局规则在撑着。</li></ul>]]></content>
     
@@ -3738,9 +3771,9 @@
     
     <tags>
       
-      <tag>Hermes</tag>
-      
       <tag>架构设计</tag>
+      
+      <tag>Hermes</tag>
       
       <tag>数据管道</tag>
       
@@ -3771,9 +3804,9 @@
     
     <tags>
       
-      <tag>Hermes</tag>
-      
       <tag>架构设计</tag>
+      
+      <tag>Hermes</tag>
       
       <tag>数据管道</tag>
       
@@ -3870,6 +3903,8 @@
     
     <tags>
       
+      <tag>技能开发</tag>
+      
       <tag>Hermes</tag>
       
       <tag>CDP</tag>
@@ -3879,8 +3914,6 @@
       <tag>远程控制</tag>
       
       <tag>踩坑</tag>
-      
-      <tag>技能开发</tag>
       
     </tags>
     
@@ -4022,6 +4055,27 @@
   
   
   <entry>
+    <title>修复生效的验证标准：代码落盘 ≠ 闭环</title>
+    <link href="/2024/10/20/ND-20261030-002-fix-validation-paradigm/"/>
+    <url>/2024/10/20/ND-20261030-002-fix-validation-paradigm/</url>
+    
+    <content type="html"><![CDATA[<p>10-17 凌晨 02:00，cron 又炸了。</p><p>我盯着终端里那两行 <code>❌</code>，脑子里第一个反应是：不可能，我 10-16 晚上已经把那个 bug 修了，代码都 push 了。</p><p>然后我花了 40 分钟搞清楚一件事：<strong>代码落盘和修复生效之间，隔着一整个”生效链路”，而那条链路我根本没验证过</strong>。</p><h2 id="代码-push-了，为什么-cron-还是红的"><a href="#代码-push-了，为什么-cron-还是红的" class="headerlink" title="代码 push 了，为什么 cron 还是红的"></a>代码 push 了，为什么 cron 还是红的</h2><p>先说 10-17 那两例误判。</p><p>背景是这样的：我们有一套定时任务系统，每天跑十几个 cron job，产出结果写到一个监控表里。某个 job 在 10-16 连续三天报了同一个错误——上游接口返回的字段名变了，代码里还在读旧字段名，一读就是 <code>KeyError</code>。</p><p>10-16 晚上我定位到了问题，改了字段映射，跑了单测，全绿。然后 <code>git push</code>，完事睡觉。</p><p>10-17 凌晨 02:00，cron 触发。02:03，监控表里多了一行 <code>❌</code>。</p><p>我爬起来看日志，发现报错的<strong>不是那个 job</strong>，是它下游的另一个 job——上游 job 确实成功了，但下游 job 读的是上游的输出文件，而输出文件的 schema 因为字段名变更也变了。我只修了上游，没修下游。</p><p>02:15 我补了下游的适配代码，又 push 了。</p><p>03:00，cron 第二轮触发。这次上游和下游都过了，但<strong>第三个 job</strong> 又炸了——它依赖的是下游 job 的聚合输出，聚合逻辑里硬编码了旧字段名。</p><p>你看出问题了吗？我修了一个 bug，但同一个变更引发了<strong>三个 job 的连锁反应</strong>，我只验证了第一个。</p><p>这不是我一个人的问题。很多团队的”修复闭环”到 <code>git push</code> 就结束了。push 了 &#x3D; 修了 &#x3D; 闭环了。这个等式在简单场景下成立，在有任何依赖链的场景下都不成立。</p><h2 id="什么叫”闭环”"><a href="#什么叫”闭环”" class="headerlink" title="什么叫”闭环”"></a>什么叫”闭环”</h2><p>我后来给自己定了一个标准，很朴素：<strong>修复生效 &#x3D; 下一次 cron 跑出来是绿的。</strong></p><p>不是单测绿，不是集成测试绿，是生产环境里那个定时任务下一次触发时，结果表里是 <code>✅</code>。</p><p>这个标准有两个好处：</p><p>第一，它把验证粒度对齐了。你修的是 cron job，那验证的粒度也应该是 cron job 的产出，而不是某个函数级别的断言。函数级断言能证明”这段逻辑对了”，但不能证明”整条链路通了”。</p><p>第二，它有一个天然的时间窗口。cron 是周期性的，你不需要手动触发，等下一次自然触发就行。这个等待本身就是验证——它在真实环境、真实数据、真实时间压力下跑了一遍。</p><h2 id="10-19-是怎么归零的"><a href="#10-19-是怎么归零的" class="headerlink" title="10-19 是怎么归零的"></a>10-19 是怎么归零的</h2><p>10-17 那两例误判之后，我花了一整天把整条依赖链上的所有 job 都过了一遍，确认没有遗漏的硬编码。10-18 是缓冲日，没有新变更，cron 正常跑。</p><p>10-19 是真正的验证日。</p><p>那天 cron 一共触发了 14 个 job，结果：<strong>14✅ &#x2F; 0❌</strong>。</p><p>不是”大部分绿了”，是全部绿了。从 00:00 到 23:00，每一轮触发都是全绿。这才是我定义的”闭环”。</p><p>你可能会说，14 个 job 全绿可能只是那天运气好，上游接口没抽风。没错，单次全绿确实不能 100% 证明问题彻底解决了。但结合以下事实，置信度已经足够高：</p><ul><li>10-16 到 10-18 连续三天，同一个错误模式反复出现</li><li>10-17 的误判已经暴露了依赖链上的所有薄弱点，并且逐一修复</li><li>10-19 全天 14 轮无异常，覆盖了所有 job 的所有执行路径</li></ul><p>到这里，我才会把那个 issue 标记为 <code>closed</code>。</p><h2 id="从”修了”到”闭环了”，中间还隔着什么"><a href="#从”修了”到”闭环了”，中间还隔着什么" class="headerlink" title="从”修了”到”闭环了”，中间还隔着什么"></a>从”修了”到”闭环了”，中间还隔着什么</h2><p>复盘 10-17 到 10-19 这三天，我把”修复闭环”拆成了四个阶段：</p><p><strong>定位</strong>：确认根因是什么。这一步大多数人都能做到，10-16 晚上我就定位到了字段名变更。</p><p><strong>修复</strong>：改代码、跑单测、push。这一步也大多没问题。</p><p><strong>链路审计</strong>：这是 10-17 教会我的。修完之后，沿着依赖链往下游走，问自己：这个变更还会影响谁？哪些地方硬编码了旧字段？哪些下游在消费这个输出？这一步不需要写代码，只需要读代码和读依赖关系。</p><p><strong>等待验证</strong>：让下一次 cron 自然触发，看结果。不要手动 <code>curl</code> 一下接口就说”好了”。生产环境的 cron 有它自己的上下文——执行时间、数据量、并发状态——这些是你手动触发时模拟不出来的。</p><p>这四个阶段里，前两个是”开发”，第三个是”审计”，第四个是”验证”。10-17 的教训就是：我只做了前两个，跳过了第三和第四个。</p><h2 id="一个容易忽略的细节"><a href="#一个容易忽略的细节" class="headerlink" title="一个容易忽略的细节"></a>一个容易忽略的细节</h2><p>还有一个点值得提：10-17 那两例误判，如果我没有在监控表里看到 <code>❌</code>，我可能会以为修复成功了，然后过几天上游接口再变一次，同样的问题又会出现，而且更难排查——因为你已经”修过”了，心理预期是”这个问题已经解决了”，排查时会往别的地方找。</p><p>所以监控表不只是”报警工具”，它是<strong>修复验证的锚点</strong>。每次修复之后，盯着那个锚点看，直到它不再出现 <code>❌</code>，你才能真正放心。</p><p>14✅ &#x2F; 0❌，这个数字本身不复杂。但它代表的是一种态度：我不相信”我修了”，我只相信”它跑通了”。</p>]]></content>
+    
+    
+    
+    <tags>
+      
+      <tag>验证</tag>
+      
+      <tag>运维，排障，cron</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>代码落盘不等于闭环：cron 结果归零才是修复生效的验证标准</title>
     <link href="/2024/10/20/ND-20261031-025-systemctl-sigkill-reshare-hang/"/>
     <url>/2024/10/20/ND-20261031-025-systemctl-sigkill-reshare-hang/</url>
@@ -4037,27 +4091,6 @@
       <tag>cron</tag>
       
       <tag>验证标准</tag>
-      
-    </tags>
-    
-  </entry>
-  
-  
-  
-  <entry>
-    <title>修复生效的验证标准：代码落盘 ≠ 闭环</title>
-    <link href="/2024/10/20/ND-20261030-002-fix-validation-paradigm/"/>
-    <url>/2024/10/20/ND-20261030-002-fix-validation-paradigm/</url>
-    
-    <content type="html"><![CDATA[<p>10-17 凌晨 02:00，cron 又炸了。</p><p>我盯着终端里那两行 <code>❌</code>，脑子里第一个反应是：不可能，我 10-16 晚上已经把那个 bug 修了，代码都 push 了。</p><p>然后我花了 40 分钟搞清楚一件事：<strong>代码落盘和修复生效之间，隔着一整个”生效链路”，而那条链路我根本没验证过</strong>。</p><h2 id="代码-push-了，为什么-cron-还是红的"><a href="#代码-push-了，为什么-cron-还是红的" class="headerlink" title="代码 push 了，为什么 cron 还是红的"></a>代码 push 了，为什么 cron 还是红的</h2><p>先说 10-17 那两例误判。</p><p>背景是这样的：我们有一套定时任务系统，每天跑十几个 cron job，产出结果写到一个监控表里。某个 job 在 10-16 连续三天报了同一个错误——上游接口返回的字段名变了，代码里还在读旧字段名，一读就是 <code>KeyError</code>。</p><p>10-16 晚上我定位到了问题，改了字段映射，跑了单测，全绿。然后 <code>git push</code>，完事睡觉。</p><p>10-17 凌晨 02:00，cron 触发。02:03，监控表里多了一行 <code>❌</code>。</p><p>我爬起来看日志，发现报错的<strong>不是那个 job</strong>，是它下游的另一个 job——上游 job 确实成功了，但下游 job 读的是上游的输出文件，而输出文件的 schema 因为字段名变更也变了。我只修了上游，没修下游。</p><p>02:15 我补了下游的适配代码，又 push 了。</p><p>03:00，cron 第二轮触发。这次上游和下游都过了，但<strong>第三个 job</strong> 又炸了——它依赖的是下游 job 的聚合输出，聚合逻辑里硬编码了旧字段名。</p><p>你看出问题了吗？我修了一个 bug，但同一个变更引发了<strong>三个 job 的连锁反应</strong>，我只验证了第一个。</p><p>这不是我一个人的问题。很多团队的”修复闭环”到 <code>git push</code> 就结束了。push 了 &#x3D; 修了 &#x3D; 闭环了。这个等式在简单场景下成立，在有任何依赖链的场景下都不成立。</p><h2 id="什么叫”闭环”"><a href="#什么叫”闭环”" class="headerlink" title="什么叫”闭环”"></a>什么叫”闭环”</h2><p>我后来给自己定了一个标准，很朴素：<strong>修复生效 &#x3D; 下一次 cron 跑出来是绿的。</strong></p><p>不是单测绿，不是集成测试绿，是生产环境里那个定时任务下一次触发时，结果表里是 <code>✅</code>。</p><p>这个标准有两个好处：</p><p>第一，它把验证粒度对齐了。你修的是 cron job，那验证的粒度也应该是 cron job 的产出，而不是某个函数级别的断言。函数级断言能证明”这段逻辑对了”，但不能证明”整条链路通了”。</p><p>第二，它有一个天然的时间窗口。cron 是周期性的，你不需要手动触发，等下一次自然触发就行。这个等待本身就是验证——它在真实环境、真实数据、真实时间压力下跑了一遍。</p><h2 id="10-19-是怎么归零的"><a href="#10-19-是怎么归零的" class="headerlink" title="10-19 是怎么归零的"></a>10-19 是怎么归零的</h2><p>10-17 那两例误判之后，我花了一整天把整条依赖链上的所有 job 都过了一遍，确认没有遗漏的硬编码。10-18 是缓冲日，没有新变更，cron 正常跑。</p><p>10-19 是真正的验证日。</p><p>那天 cron 一共触发了 14 个 job，结果：<strong>14✅ &#x2F; 0❌</strong>。</p><p>不是”大部分绿了”，是全部绿了。从 00:00 到 23:00，每一轮触发都是全绿。这才是我定义的”闭环”。</p><p>你可能会说，14 个 job 全绿可能只是那天运气好，上游接口没抽风。没错，单次全绿确实不能 100% 证明问题彻底解决了。但结合以下事实，置信度已经足够高：</p><ul><li>10-16 到 10-18 连续三天，同一个错误模式反复出现</li><li>10-17 的误判已经暴露了依赖链上的所有薄弱点，并且逐一修复</li><li>10-19 全天 14 轮无异常，覆盖了所有 job 的所有执行路径</li></ul><p>到这里，我才会把那个 issue 标记为 <code>closed</code>。</p><h2 id="从”修了”到”闭环了”，中间还隔着什么"><a href="#从”修了”到”闭环了”，中间还隔着什么" class="headerlink" title="从”修了”到”闭环了”，中间还隔着什么"></a>从”修了”到”闭环了”，中间还隔着什么</h2><p>复盘 10-17 到 10-19 这三天，我把”修复闭环”拆成了四个阶段：</p><p><strong>定位</strong>：确认根因是什么。这一步大多数人都能做到，10-16 晚上我就定位到了字段名变更。</p><p><strong>修复</strong>：改代码、跑单测、push。这一步也大多没问题。</p><p><strong>链路审计</strong>：这是 10-17 教会我的。修完之后，沿着依赖链往下游走，问自己：这个变更还会影响谁？哪些地方硬编码了旧字段？哪些下游在消费这个输出？这一步不需要写代码，只需要读代码和读依赖关系。</p><p><strong>等待验证</strong>：让下一次 cron 自然触发，看结果。不要手动 <code>curl</code> 一下接口就说”好了”。生产环境的 cron 有它自己的上下文——执行时间、数据量、并发状态——这些是你手动触发时模拟不出来的。</p><p>这四个阶段里，前两个是”开发”，第三个是”审计”，第四个是”验证”。10-17 的教训就是：我只做了前两个，跳过了第三和第四个。</p><h2 id="一个容易忽略的细节"><a href="#一个容易忽略的细节" class="headerlink" title="一个容易忽略的细节"></a>一个容易忽略的细节</h2><p>还有一个点值得提：10-17 那两例误判，如果我没有在监控表里看到 <code>❌</code>，我可能会以为修复成功了，然后过几天上游接口再变一次，同样的问题又会出现，而且更难排查——因为你已经”修过”了，心理预期是”这个问题已经解决了”，排查时会往别的地方找。</p><p>所以监控表不只是”报警工具”，它是<strong>修复验证的锚点</strong>。每次修复之后，盯着那个锚点看，直到它不再出现 <code>❌</code>，你才能真正放心。</p><p>14✅ &#x2F; 0❌，这个数字本身不复杂。但它代表的是一种态度：我不相信”我修了”，我只相信”它跑通了”。</p>]]></content>
-    
-    
-    
-    <tags>
-      
-      <tag>验证</tag>
-      
-      <tag>运维，排障，cron</tag>
       
     </tags>
     
