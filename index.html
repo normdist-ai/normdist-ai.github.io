@@ -389,6 +389,54 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2027/01/01/ND-20270101-141-draft/" target="_self">
+          冷缓存 30 秒挂死、备源 0.03 秒：一次数据源 failover 量化实测揪出交易链路里的 10 秒敞口
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2027/01/01/ND-20270101-141-draft/" target="_self">
+        <div>
+          对打量化了主源劣化本身；交易链路上的 10 秒敞口是读 Reshare2Fetcher 源码读出来的——failover 只保证最终能拿到数据，不保证等多久才拿到。
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2027-01-01 00:00" pubdate>
+              2027-01-01
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/ReShare/">#ReShare</a>
+            
+              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
+            
+              <a href="/tags/%E7%BC%93%E5%AD%98/">#缓存</a>
+            
+              <a href="/tags/%E6%95%B0%E6%8D%AE%E6%BA%90/">#数据源</a>
+            
+              <a href="/tags/%E8%B6%85%E6%97%B6%E6%B2%BB%E7%90%86/">#超时治理</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/12/29/ND-20261229-138-draft/" target="_self">
           半死主源每次烧 4 秒超时：失败源 10 分钟冷却窗口把探针端到端从 4.1s 压到 0.05s（82 倍提速复盘）
         </a>
@@ -954,75 +1002,6 @@
               <a href="/tags/strata/">#strata</a>
             
               <a href="/tags/qwen/">#qwen</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/16/ND-20261216-128-rsi-formula-mirror/" target="_self">
-          RSI 公式写反：rs=loss/gain 一行代码让 RSI 镜像了几个月——一个除零保护引发的排查
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/16/ND-20261216-128-rsi-formula-mirror/" target="_self">
-        <div>
-          胜率 61%、年化 28%、最大回撤 9%——这是修复前那份回测报告的原始读数。区间、标的和成本假设都写在旧报告里，而那份报告如今整份作废，所以这三个数在文内没有可复核的来源链。我照样把它们放在开头，是因为它们就是案发现场的原样：抹掉它们，这故事就没了分量。 三个月后我才发现，这个策略每一次「RSI 超卖买入」，市场上都处在超买。 根因是一行代码：rs = loss / gain。分子分母写反了。
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-16 09:00" pubdate>
-              2026-12-16
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/" class="category-chain-item">量化交易</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/%E8%B8%A9%E5%9D%91/">#踩坑</a>
-            
-              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
-            
-              <a href="/tags/%E5%9B%9E%E6%B5%8B/">#回测</a>
-            
-              <a href="/tags/RSI/">#RSI</a>
-            
-              <a href="/tags/%E6%8A%80%E6%9C%AF%E6%8C%87%E6%A0%87/">#技术指标</a>
             
           </div>
         

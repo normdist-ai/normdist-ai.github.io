@@ -389,6 +389,52 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2026/12/04/ND-20261205-draft/" target="_self">
+          博客发布系统连续瘫痪五日复盘：从监控盲区到 PDCA 断裂的全链路诊断——为何“人工触发”不再是可持续方案？
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/04/ND-20261205-draft/" target="_self">
+        <div>
+          周二早上 07:42，博客首页返回 502。值班群里的消息只有三行：首页挂了、草稿没发出去、队列里压着 18 篇待处理文章。我点开后台，Hermes Agent 0.x 的 worker 还在，但 Qwen3.8-27B 的推理请求已经排队 40 分钟。 连续瘫痪五天，根因不是模型太慢，也不是服务器偶尔抖动。真正的问题很硬：监控只看进程状态，不看发布结果；PDCA 停在口头复盘；每次恢复都靠人工触
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2026-12-04 00:00" pubdate>
+              2026-12-04
+            </time>
+          </div>
+        
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/AI-Agent/">#AI Agent</a>
+            
+              <a href="/tags/%E8%87%AA%E5%8A%A8%E5%8C%96/">#自动化</a>
+            
+              <a href="/tags/%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7/">#可观测性</a>
+            
+              <a href="/tags/%E5%A4%8D%E7%9B%98/">#复盘</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2026/11/30/ND-20261130-120/" target="_self">
           task-pool 帕金森定律：AI 看不见的待办
         </a>
@@ -924,73 +970,6 @@
               <a href="/tags/%E6%9C%AC%E5%9C%B0%E9%83%A8%E7%BD%B2/">#本地部署</a>
             
               <a href="/tags/%E7%8A%B6%E6%80%81%E7%AE%A1%E7%90%86/">#状态管理</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/11/09/ND-20261109-015-draft/" target="_self">
-          回测调度员 vs 业务决策的鸿沟：518880 卖出分 14.2 触发 5 天排查仍无结论——AI 诊断与人类决策的接口设计
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/11/09/ND-20261109-015-draft/" target="_self">
-        <div>
-          事件概述2026-10-22，黄金白银 ETF 做 T 系统发出异常信号：518880（黄金 ETF）卖出得分仅 14.2 分，远低于阈值（通常≥60 分才触发卖出）。这触发了为期 5 天的系统性排查：  Day 1: 检查参数配置 → 正常 Day 2: 重新跑回测 → 结果一致 Day 3: 比对历史数据 → 数据源正常 Day 4: 审查策略逻辑 → 未发现 bug Day 5: 暂停人工干
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-11-09 09:00" pubdate>
-              2026-11-09
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%A4%8D%E7%9B%98/" class="category-chain-item">复盘</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/AI-Agent/">#AI Agent</a>
-            
-              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
-            
-              <a href="/tags/%E5%9B%9E%E6%B5%8B%E8%B0%83%E5%BA%A6%E5%91%98/">#回测调度员</a>
-            
-              <a href="/tags/%E5%86%B3%E7%AD%96%E8%BE%B9%E7%95%8C/">#决策边界</a>
             
           </div>
         
