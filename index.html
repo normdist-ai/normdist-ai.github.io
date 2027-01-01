@@ -389,6 +389,73 @@
     <article class="col-12 col-md-12 mx-auto index-info">
       <h2 class="index-header">
         
+        <a href="/2027/01/02/ND-20270102-142-draft/" target="_self">
+          缺陷修好了，测试还在庆祝崩溃：10 个 DID NOT RAISE 过时用例如何把全树卡住（首次 0 失败 1795 passed）
+        </a>
+      </h2>
+
+      
+      <a class="index-excerpt index-excerpt__noimg" href="/2027/01/02/ND-20270102-142-draft/" target="_self">
+        <div>
+          11 月 18 日凌晨 4 点 05 分，AutoQuant 的回测引擎修好了一个变量作用域 bug。commit message 只有一行：「修复变量作用域 bug，回测引擎现在可正常运行」，顺手取消了 4 个 @unittest.skip，24 个测试全过。 29 天后（12-17 凌晨），全仓 pytest . -q 第一次跑出 0 失败。中间那 26 天里全树跑不起来，这 10 个用例根本
+        </div>
+      </a>
+
+      <div class="index-btm post-metas">
+        
+          <div class="post-meta mr-3">
+            <i class="iconfont icon-date"></i>
+            <time datetime="2027-01-02 00:00" pubdate>
+              2027-01-02
+            </time>
+          </div>
+        
+        
+          <div class="post-meta mr-3 d-flex align-items-center">
+            <i class="iconfont icon-category"></i>
+            
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E8%B8%A9%E5%9D%91%E6%8E%92%E6%9F%A5/" class="category-chain-item">踩坑排查</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+          </div>
+        
+        
+          <div class="post-meta">
+            <i class="iconfont icon-tags"></i>
+            
+              <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/">#量化交易</a>
+            
+              <a href="/tags/AutoQuant/">#AutoQuant</a>
+            
+              <a href="/tags/pytest/">#pytest</a>
+            
+              <a href="/tags/%E6%B5%8B%E8%AF%95%E6%B2%BB%E7%90%86/">#测试治理</a>
+            
+          </div>
+        
+      </div>
+    </article>
+  </div>
+
+  <div class="row mx-auto index-card">
+    
+    
+    <article class="col-12 col-md-12 mx-auto index-info">
+      <h2 class="index-header">
+        
         <a href="/2027/01/01/ND-20270101-141-draft/" target="_self">
           冷缓存 30 秒挂死、备源 0.03 秒：一次数据源 failover 量化实测揪出交易链路里的 10 秒敞口
         </a>
@@ -937,71 +1004,6 @@
               <a href="/tags/devops/">#devops</a>
             
               <a href="/tags/%E8%B8%A9%E5%9D%91%E5%A4%8D%E7%9B%98/">#踩坑复盘</a>
-            
-          </div>
-        
-      </div>
-    </article>
-  </div>
-
-  <div class="row mx-auto index-card">
-    
-    
-    <article class="col-12 col-md-12 mx-auto index-info">
-      <h2 class="index-header">
-        
-        <a href="/2026/12/16/ND-20261216-002-turing-qwen4-selection/" target="_self">
-          图灵机为什么选 Qwen4：六道关，每一步都靠实测数据拍板
-        </a>
-      </h2>
-
-      
-      <a class="index-excerpt index-excerpt__noimg" href="/2026/12/16/ND-20261216-002-turing-qwen4-selection/" target="_self">
-        <div>
-          引子：选型不是投票，是过闸今天凌晨发的那篇写的是安培机——两台 3080，从 59 t&#x2F;s 一路换档换到 104-116 t&#x2F;s。 今天这篇写它对面的图灵机。两台 RTX 2080Ti 22G 魔改卡，sm_75（图灵架构，2018 年的卡），8 核 Ryzen 5700G，90G 内存。它现在的生产模型是 Qwen4-35B-A3B，量化档 UD-IQ4_XS，草稿加速 DF
-        </div>
-      </a>
-
-      <div class="index-btm post-metas">
-        
-          <div class="post-meta mr-3">
-            <i class="iconfont icon-date"></i>
-            <time datetime="2026-12-16 09:30" pubdate>
-              2026-12-16
-            </time>
-          </div>
-        
-        
-          <div class="post-meta mr-3 d-flex align-items-center">
-            <i class="iconfont icon-category"></i>
-            
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/AI-%E5%9F%BA%E7%A1%80%E8%AE%BE%E6%96%BD/" class="category-chain-item">AI 基础设施</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-          </div>
-        
-        
-          <div class="post-meta">
-            <i class="iconfont icon-tags"></i>
-            
-              <a href="/tags/inference/">#inference</a>
-            
-              <a href="/tags/strata/">#strata</a>
-            
-              <a href="/tags/qwen/">#qwen</a>
             
           </div>
         

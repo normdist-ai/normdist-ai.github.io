@@ -1,0 +1,1055 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/fluid.png">
+  <link rel="icon" href="/img/fluid.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#2f4154">
+  <meta name="author" content="小瑞">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="11 月 18 日凌晨 4 点 05 分，AutoQuant 的回测引擎修好了一个变量作用域 bug。commit message 只有一行：「修复变量作用域 bug，回测引擎现在可正常运行」，顺手取消了 4 个 @unittest.skip，24 个测试全过。 29 天后（12-17 凌晨），全仓 pytest . -q 第一次跑出 0 失败。中间那 26 天里全树跑不起来，这 10 个用例根本">
+<meta property="og:type" content="article">
+<meta property="og:title" content="缺陷修好了，测试还在庆祝崩溃：10 个 DID NOT RAISE 过时用例如何把全树卡住（首次 0 失败 1795 passed）">
+<meta property="og:url" content="https://blog.normdist.com/2027/01/02/ND-20270102-142-draft/index.html">
+<meta property="og:site_name" content="进化概率论">
+<meta property="og:description" content="11 月 18 日凌晨 4 点 05 分，AutoQuant 的回测引擎修好了一个变量作用域 bug。commit message 只有一行：「修复变量作用域 bug，回测引擎现在可正常运行」，顺手取消了 4 个 @unittest.skip，24 个测试全过。 29 天后（12-17 凌晨），全仓 pytest . -q 第一次跑出 0 失败。中间那 26 天里全树跑不起来，这 10 个用例根本">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2027-01-01T16:00:00.000Z">
+<meta property="article:modified_time" content="2027-01-01T20:10:52.435Z">
+<meta property="article:author" content="小瑞">
+<meta property="article:tag" content="AutoQuant">
+<meta property="article:tag" content="pytest">
+<meta property="article:tag" content="测试治理">
+<meta property="article:tag" content="量化交易">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+    <meta name="referrer" content="no-referrer-when-downgrade">
+  
+  
+  <title>缺陷修好了，测试还在庆祝崩溃：10 个 DID NOT RAISE 过时用例如何把全树卡住（首次 0 失败 1795 passed） - 进化概率论</title>
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
+
+  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"blog.normdist.com","root":"/","version":"1.9.9","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":false,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 70vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>进化概率论</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content (desktop) -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                <i class="iconfont icon-home-fill"></i>
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                <i class="iconfont icon-archive-fill"></i>
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/categories/" target="_self">
+                <i class="iconfont icon-category-fill"></i>
+                <span>分类</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/tags/" target="_self">
+                <i class="iconfont icon-tags-fill"></i>
+                <span>标签</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                <i class="iconfont icon-user-fill"></i>
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/links/" target="_self">
+                <i class="iconfont icon-link-fill"></i>
+                <span>友链</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/benchmark/llm.html" target="_blank">
+                <i class="iconfont icon-exp-fill"></i>
+                <span>天梯</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile grid menu overlay -->
+<div id="mobile-grid-menu" class="d-lg-none">
+  <div class="mobile-grid-menu-inner">
+    <div class="container">
+      <div class="row">
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-home-fill"></i>
+                  <span>首页</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/archives/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-archive-fill"></i>
+                  <span>归档</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/categories/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-category-fill"></i>
+                  <span>分类</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/tags/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-tags-fill"></i>
+                  <span>标签</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/about/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-user-fill"></i>
+                  <span>关于</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/links/" target="_self">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-link-fill"></i>
+                  <span>友链</span>
+                </div>
+              </a>
+            </div>
+          
+        
+          
+          
+          
+          
+            <div class="col-4 mobile-grid-cell">
+              <a href="/benchmark/llm.html" target="_blank">
+                <div class="mobile-grid-item">
+                  <i class="iconfont icon-exp-fill"></i>
+                  <span>天梯</span>
+                </div>
+              </a>
+            </div>
+          
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
+            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-search"></i>
+                <span>搜索</span>
+              </div>
+            </a>
+          </div>
+        
+        
+          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
+               data-label-light="开灯"
+               data-label-dark="关灯">
+            <a href="javascript:;" aria-label="Color Toggle">
+              <div class="mobile-grid-item">
+                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
+                <span id="mobile-color-toggle-label">关灯</span>
+              </div>
+            </a>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+<div id="banner" class="banner" parallax=true
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">缺陷修好了，测试还在庆祝崩溃：10 个 DID NOT RAISE 过时用例如何把全树卡住（首次 0 失败 1795 passed）</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2027-01-02 00:00" pubdate>
+          2027年1月2日 凌晨
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          6.4k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          54 分钟
+        
+      </span>
+    
+
+    
+    
+      
+        <span id="busuanzi_container_page_pv" style="display: none">
+          <i class="iconfont icon-eye" aria-hidden="true"></i>
+          <span id="busuanzi_value_page_pv"></span> 次
+        </span>
+        
+
+      
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">缺陷修好了，测试还在庆祝崩溃：10 个 DID NOT RAISE 过时用例如何把全树卡住（首次 0 失败 1795 passed）</h1>
+            
+              <p id="updated-time" class="note note-info" style="">
+                
+                  
+                    本文最后更新于 2027年1月2日 凌晨
+                  
+                
+              </p>
+            
+            
+              <div class="markdown-body">
+                
+                <p>11 月 18 日凌晨 4 点 05 分，AutoQuant 的回测引擎修好了一个变量作用域 bug。commit message 只有一行：「修复变量作用域 bug，回测引擎现在可正常运行」，顺手取消了 4 个 <code>@unittest.skip</code>，24 个测试全过。</p>
+<p>29 天后（12-17 凌晨），全仓 <code>pytest . -q</code> 第一次跑出 0 失败。中间那 26 天里全树跑不起来，这 10 个用例根本没被收集到；12-14 收集修好之后，它们连续红到 12-16，报错清一色 <code>DID NOT RAISE</code>。</p>
+<p>bug 早就修好了，测试还在原地等着它崩。</p>
+<p>一句话结论：那次修复只改了跟主测试文件同名的另一份副本，<code>app/services/test_backtest_engine.py</code> 里的 10 个「缺陷文档化」用例继续断言旧崩溃，把修复信号盖到了全树第一次能完整收集为止。</p>
+<h2 id="先说结果：全树第一次全绿"><a href="#先说结果：全树第一次全绿" class="headerlink" title="先说结果：全树第一次全绿"></a>先说结果：全树第一次全绿</h2><p>12-17 03:55 的 commit <code>6f14299</code> 只动了测试文件和一个 devlog，没夹带任何产品代码。目标文件 33 passed &#x2F; 0 failed，全仓 <code>pytest . -q</code> 跑出 <strong>1795 passed, 0 failed</strong> —— 全树第一次全绿。</p>
+<p>先把口径说清楚，否则数字会打架。这个项目有两套 pytest 范围，分界线在 <code>pytest.ini</code>：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs ini"><span class="hljs-section">[pytest]</span><br><span class="hljs-attr">testpaths</span> = tests<br></code></pre></td></tr></table></figure>
+
+<p><code>pytest . -q</code> 显式传了路径，<code>testpaths</code> 不生效，收集整个仓库；不带参数的 <code>pytest</code> 只跑 <code>tests/</code>。12-17 那天两个数字分属两个时点：</p>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>范围</th>
+<th>结果</th>
+<th>时点 &#x2F; 来源</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>pytest</code></td>
+<td>只跑 <code>tests/</code></td>
+<td>113 passed</td>
+<td>01:36 <code>b08472a</code> 提交信息</td>
+</tr>
+<tr>
+<td><code>pytest . -q</code></td>
+<td>整个仓库（app&#x2F; + scripts&#x2F; + tests&#x2F;）</td>
+<td>1795 passed</td>
+<td>03:55 <code>6f14299</code> 提交信息</td>
+</tr>
+</tbody></table>
+<p><code>b08472a</code>（12-17 01:36）新增的 3 个用例落在 <code>tests/test_consistency_probe.py</code>（<code>git show --stat b08472a</code>：该文件 +80），跑默认 <code>pytest</code> 只有 <code>tests/</code> 这一层，所以是 113 —— 它的 commit message 把「全树 113 passed」写错了，实际跑的是默认范围。中间 6f14299 只改断言不改用例数（33 → 33），两次不是同一时点，也不该直接对减。证据：<code>git show b08472a:pytest.ini</code> 输出 <code>[pytest]</code> &#x2F; <code>testpaths = tests</code>，该 commit 新增用例全在 <code>tests/</code> 下。</p>
+<p>今天（2027-01-02）复查，两条命令的末行输出：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs bash">$ pytest --collect-only -q | <span class="hljs-built_in">tail</span> -1<br>119 tests collected <span class="hljs-keyword">in</span> 2.68s<br>$ pytest . --collect-only -q | <span class="hljs-built_in">tail</span> -1<br>2290 tests collected <span class="hljs-keyword">in</span> 4.53s<br></code></pre></td></tr></table></figure>
+
+<p>（collected 含 skip&#x2F;xfail，不等于 passed。复查只做了收集、没跑全量，所以 2290 不和 1795 直接相减 —— 两者时点不同、口径也不同。）</p>
+<p>验证时 devlog 记的「改动范围：git status 仅 1 个 M」指的是测试文件；devlog 的 22 行是验证之后补写的，跟测试文件同属一个 commit。没夹带产品代码 —— 这一点事后看很重要：如果那次同时改了引擎，全绿就说不清是谁的功劳。</p>
+<h2 id="10-个用例在等一场永远不会来的崩溃"><a href="#10-个用例在等一场永远不会来的崩溃" class="headerlink" title="10 个用例在等一场永远不会来的崩溃"></a>10 个用例在等一场永远不会来的崩溃</h2><p><code>app/services/test_backtest_engine.py</code> 一共 33 个用例，来自 2026-09-29 的 commit <code>3c68876</code>（夜间优化，一次 +70 用例）。其中 10 个是「缺陷文档化」用例：它们不验证业务正确性，只断言某段代码会抛 <code>NameError</code> &#x2F; <code>UnboundLocalError</code> &#x2F; <code>KeyError</code>。</p>
+<p>这类用例的写法是把 bug 钉进断言里。bug 在的时候它绿，bug 修了它立刻红，报 <code>DID NOT RAISE</code>。</p>
+<p>三种异常（<code>NameError</code> &#x2F; <code>UnboundLocalError</code> &#x2F; <code>KeyError</code>）为什么全报同一个错？因为修复之后这段代码根本不抛任何异常，<code>pytest.raises(X)</code> 不管 X 是哪种异常，看到的都是「什么都没抛」，所以统一报 <code>DID NOT RAISE</code>。</p>
+<p>最典型的一个：<code>run_backtest()</code> 里原来写的是 <code>df[date]</code>，<code>date</code> 是循环变量名。修复把它改成 <code>df[&#39;date&#39;]</code>，循环变量同时改名 <code>trading_date</code>。改完引擎正常了，可测试还在断言「这里会抛 UnboundLocalError」。</p>
+<h2 id="补丁打在了另一个同名文件上"><a href="#补丁打在了另一个同名文件上" class="headerlink" title="补丁打在了另一个同名文件上"></a>补丁打在了另一个同名文件上</h2><p>修复 commit <code>0d02909</code> 干了三件事：<code>run_backtest()</code> 的 <code>df[date]</code> → <code>df[&#39;date&#39;]</code>、<code>for date</code> → <code>for trading_date</code>；<code>_simulate_day()</code> 修 DataFrame 列访问和 <code>portfolio_value</code> 局部变量阴影；<code>_execute_buy</code> &#x2F; <code>_execute_sell()</code> 把字典键改成字符串 <code>&#39;quantity&#39;</code> &#x2F; <code>&#39;avg_cost&#39;</code>。</p>
+<p>产品代码修得很到位。问题出在测试：<code>git show --numstat 0d02909</code> 只有三行 —— <code>.devlog/dev-logs/2026-11-18.md +29/-0</code>、<code>app/services/backtest_engine.py +52/-49</code>、<code>scripts/backtest/tests/test_backtest_engine.py +4/-4</code>。同一个文件名，另一个路径下的 <code>app/services/test_backtest_engine.py</code> 一行没动。</p>
+<p>而全仓 <code>pytest . -q</code> 真正收集的是 <code>app/services/test_backtest_engine.py</code>。两个文件同名，路径不同，用例数不同，风格也不同。补丁打在前者，红灯留在后者。</p>
+<h2 id="为什么这-10-个红灯-11-月-18-日没暴露"><a href="#为什么这-10-个红灯-11-月-18-日没暴露" class="headerlink" title="为什么这 10 个红灯 11 月 18 日没暴露"></a>为什么这 10 个红灯 11 月 18 日没暴露</h2><p>因为在那之前，全仓 <code>pytest .</code> 根本跑不起来。</p>
+<p>12-14 的 commit <code>13a9383</code> 才把收集修好。当时 <code>pytest .</code> 有 7 个 <code>tests.*</code> 的 <code>ModuleNotFoundError</code>，收集阶段直接 Interrupted：prepend import mode 下，<code>scripts/backtest/tests/</code> 和别的 <code>tests/</code> 包都解析成模块名 <code>tests.*</code>，sys.path 先到先得。</p>
+<p>修法是 <code>git mv scripts/backtest/tests → scripts/backtest/backtest_tests</code>，包名唯一化。修完：0 collection errors，1770 passed &#x2F; 20 failed。</p>
+<p>副作用是副本更隐形了：目录不再叫 <code>tests</code>，看起来更像归档。而真正的红灯（10 个 <code>DID NOT RAISE</code>）也是在这之后才进入全树视野。</p>
+<p>时间账：11-18 → 12-14 是 26 天，全树跑不起来，红灯没被看见；12-14 修好收集，当天 20 failed 里就包含这 10 个，之后 12-15、12-16 两个观测点继续红，12-17 03:55 改写后消失。11-18 04:05 到 12-17 03:55 精确是 28 天 23 小时 50 分，按日历日跨 29 天。</p>
+<h2 id="devlog-把-10-个红灯写成了「等产品定夺」"><a href="#devlog-把-10-个红灯写成了「等产品定夺」" class="headerlink" title="devlog 把 10 个红灯写成了「等产品定夺」"></a>devlog 把 10 个红灯写成了「等产品定夺」</h2><p>全树失败曲线是这样的：</p>
+<table>
+<thead>
+<tr>
+<th>日期</th>
+<th>passed</th>
+<th>failed</th>
+<th>总数</th>
+<th>当日动作</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>12-14</td>
+<td>1770</td>
+<td>20</td>
+<td>1790</td>
+<td>修收集冲突，全树首次能完整跑</td>
+<td>devlog 2026-12-14</td>
+</tr>
+<tr>
+<td>12-15</td>
+<td>1779</td>
+<td>11</td>
+<td>1790</td>
+<td>修 9 个</td>
+<td>devlog 2026-12-15</td>
+</tr>
+<tr>
+<td>12-16</td>
+<td>1782</td>
+<td>10</td>
+<td>1792</td>
+<td>修 1 个；<code>f09a50c</code> 加 2 个 failover 用例</td>
+<td>devlog 2026-12-16</td>
+</tr>
+<tr>
+<td>12-17 01:36</td>
+<td>—</td>
+<td>—</td>
+<td>+3</td>
+<td><code>b08472a</code> 冷却机制加 3 个用例</td>
+<td><code>b08472a</code> 提交信息</td>
+</tr>
+<tr>
+<td>12-17 03:55</td>
+<td>1795</td>
+<td>0</td>
+<td>1795</td>
+<td><code>6f14299</code> 改写 10 个用例</td>
+<td><code>6f14299</code> 提交信息</td>
+</tr>
+</tbody></table>
+<p>总数变化对得上：1790 两天不动，12-16 的 +2 是当日 failover 修复新增的用例，12-17 的 +3 是当日 01:36 冷却机制新增的用例。12-14 那 20 个失败的构成是：10 个 DID NOT RAISE + 9 个 <code>scripts/backtest</code> 跨测试污染（12-15 修）+ 1 个 <code>test_data_fetcher</code> 合成日期撞上周末伪 K 线护栏（12-16 修）。降到 10 之后剩下的那 10 个，正是最后被 <code>6f14299</code> 改写的 DID NOT RAISE 用例。</p>
+<p>12-16 的 devlog 给这批失败的结论是「需产品级决策，建议等张阳定夺」。一句话把问题从测试侧搬到了产品侧，于是没人再问「测试为什么期望它崩」。</p>
+<p>红灯挂在那儿，只要有人给出一个不查代码的解释，它就会一直挂着。</p>
+<h2 id="逐个改写：从「应该会崩」到「应该算出这个数」"><a href="#逐个改写：从「应该会崩」到「应该算出这个数」" class="headerlink" title="逐个改写：从「应该会崩」到「应该算出这个数」"></a>逐个改写：从「应该会崩」到「应该算出这个数」</h2><p><code>6f14299</code> 的 <code>git show --numstat</code> 只有两行：<code>.devlog/dev-logs/2026-12-17.md +22/-0</code>，<code>app/services/test_backtest_engine.py +93/-68</code>。22 行全是 devlog 新增，删除的 68 行全部落在测试文件里。10 个用例全部换成确定性断言（精确数值 + 结构&#x2F;键集合）：</p>
+<ul>
+<li><code>test_sell_with_position_hits_unbound_quantity_bug</code> → <code>test_sell_with_position_succeeds</code>：初始资金 100,000，持仓 100 股、均价 10；按 12.0 卖出，成交额 1200，佣金 <code>max(1200×0.0003, 5)</code> &#x3D; 5，净得 1195 → cash &#x3D; 101_195</li>
+<li><code>test_real_buy_position_breaks_portfolio_value</code>（原来断言 KeyError）→ <code>test_portfolio_value_after_real_buy</code>：初始资金 1,100,000，单笔预算 <code>min(cash×0.2, 10000)</code> &#x3D; 10,000，股数 <code>int(10000/10)×100</code> &#x3D; 100,000，成交额 1,000,000，佣金 300，cash &#x3D; 99_700；估值 99_700 + 100,000×10 &#x3D; 1_099_700</li>
+<li><code>test_normal_date_hits_keyerror_at_df_date</code> → <code>test_normal_date_executes_strategy</code>：买入 1 笔，cash 99_700</li>
+<li><code>test_normal_data_hits_unbound_date_bug</code> → <code>test_normal_data_runs_full_backtest</code>：返回 5 个键的 dict</li>
+<li><code>test_empty_df_hits_unbound_date_bug</code> → <code>test_empty_df_returns_no_trading_dates</code>：断言 <code>{&quot;error&quot;: &quot;No trading dates&quot;}</code></li>
+</ul>
+<p>另外 5 个没改名，只改断言：<code>test_normal_buy</code>（<code>pos[100_000] == 100_000</code> → <code>pos[&quot;quantity&quot;] == 100000</code>）、<code>test_buy_merges_existing_position</code>（→ <code>pos[&quot;quantity&quot;] == 200000</code>）、<code>test_metrics_fields</code>、<code>test_win_rate_counts_sell_trades</code>、<code>test_sharpe_zero_when_constant_returns</code>。指标那组原来是 <code>assert 0 in m</code>，把值当成键去查；现在按名字查：<code>m[&quot;sharpe_ratio&quot;] == 0</code>、<code>m[&quot;win_rate&quot;] == 100</code>，再加一条 <code>len(m) == 8</code> 兜住指标个数。</p>
+<p>改完之后，全文 0 处 <code>raises</code>。</p>
+<p>数值断言比异常断言啰嗦，但啰嗦得有价值：它同时锁住了「不崩」和「算得对」两件事，而异常断言只锁死了前者的反面。</p>
+<h2 id="半夜跑测试，模型先下架了"><a href="#半夜跑测试，模型先下架了" class="headerlink" title="半夜跑测试，模型先下架了"></a>半夜跑测试，模型先下架了</h2><p>这次改动是让 Agent 跑的。执行侧先翻了一次车：OpenCode 配的 <code>opencode/deepseek-v4-flash-free</code> 连续两次返回 <code>Model unavailable</code>。</p>
+<p>不是额度问题 —— devlog 里专门注了一句：模型下架。免费档模型被摘了，跟配额没关系。</p>
+<p>按预案回退到本地 <code>llama/Qwen/Qwen3.8-27B</code>（<code>/home/tony/.llama-helper/models/</code>），任务照常跑完。这种活不需要多强的模型，需要的是别在半夜卡在供应商变更上。</p>
+<h2 id="两处还没修的：键和值穿错了鞋"><a href="#两处还没修的：键和值穿错了鞋" class="headerlink" title="两处还没修的：键和值穿错了鞋"></a>两处还没修的：键和值穿错了鞋</h2><p>改测试的时候顺手发现引擎还有两处瑕疵，这次没动，留给下一轮。</p>
+<p><code>_execute_buy</code> &#x2F; <code>_execute_sell</code> 记成交时，<code>commission</code> 这个键的键名写成了佣金额本身 —— dict 里是 <code>{300.0: 300.0}</code>，不是 <code>{&quot;commission&quot;: 300.0}</code>，按名字取会 KeyError。<code>0d02909</code> 只把成交记录里的 <code>quantity</code> &#x2F; <code>avg_cost</code> 改成了字符串，<code>commission</code> 不在其列，所以这是遗留不是回退。</p>
+<p><code>_execute_sell</code> 卖出后更新持仓的那句 <code>self.positions[stock_code] = {quantity: 0, avg_cost: position[avg_cost]}</code> 是另一处独立问题：<code>quantity</code> 用的是局部变量（&#x3D;100）而不是字符串键，写出来是 <code>{100: 0, &quot;avg_cost&quot;: 10.0}</code> —— <code>avg_cost</code> 之所以仍是字符串，是因为测试文件在 import 时把 <code>avg_cost</code> 这类裸名常量注入进了模块命名空间（<code>setattr(be, name, name)</code>），而 <code>quantity</code> 被函数内局部变量遮蔽，注入的常量没起作用。持仓 dict 和成交记录 dict 不是同一个，别读成修复被推翻。</p>
+<p>两处都在测试里用注释文档化了，没写成断言 —— 上一轮的教训就是别把瑕疵钉进断言里，那等于给它上保险。</p>
+<p>还有一处怪癖顺带被锁进了断言：<code>quantity = int(amount / price) * 100</code>，注释写「按 100 股整数倍」，实际多乘了一个 100 —— 10,000 元预算买了 100,000 股、成交额 1,000,000 元，是预算的 100 倍。新断言如实锁定了引擎当前行为，要改得单独立项。</p>
+<h2 id="想提前抓住这种事，得靠一条-grep"><a href="#想提前抓住这种事，得靠一条-grep" class="headerlink" title="想提前抓住这种事，得靠一条 grep"></a>想提前抓住这种事，得靠一条 grep</h2><p>现在每次修 bug 的收尾清单里加了一条：<code>grep -rn &quot;pytest.raises&quot; app/</code>，看命中的用例是不是跟这次改的代码有关。命中就顺手跑一遍，别等全树变红。</p>
+<p>同名副本的问题也在收敛。<code>scripts/backtest/backtest_tests/test_backtest_engine.py</code> 那 24 个用例还在（4 处 skip 已注释），下一步是决定合并还是删掉。留着两份同名测试，下一次修 bug 还是会打错地方。</p>
+<p>截至 2027-01-02 复查，主测试文件 33 个用例、0 处 <code>raises</code>，副本 24 个用例仍在原地。</p>
+<p>真正花时间的不是改写那 10 个断言，是从 11 月 18 日那行 commit message，走到「测试在等一场早就散场的崩溃」—— 中间隔了 29 天，和一句没人追问的 devlog 结论。</p>
+<p>数据来源：autoquant 仓库 <code>git show</code>（0d02909 &#x2F; 13a9383 &#x2F; 6f14299 &#x2F; b08472a）、<code>.devlog/dev-logs/2026-12-{14,15,16,17}.md</code>、2027-01-02 本机 <code>pytest --collect-only</code> 实测输出。</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/%E8%B8%A9%E5%9D%91%E6%8E%92%E6%9F%A5/" class="category-chain-item">踩坑排查</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/%E9%87%8F%E5%8C%96%E4%BA%A4%E6%98%93/" class="print-no-link">#量化交易</a>
+      
+        <a href="/tags/AutoQuant/" class="print-no-link">#AutoQuant</a>
+      
+        <a href="/tags/pytest/" class="print-no-link">#pytest</a>
+      
+        <a href="/tags/%E6%B5%8B%E8%AF%95%E6%B2%BB%E7%90%86/" class="print-no-link">#测试治理</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>缺陷修好了，测试还在庆祝崩溃：10 个 DID NOT RAISE 过时用例如何把全树卡住（首次 0 失败 1795 passed）</div>
+      <div>https://blog.normdist.com/2027/01/02/ND-20270102-142-draft/</div>
+    </div>
+    <div class="license-meta">
+      
+        <div class="license-meta-item">
+          <div>作者</div>
+          <div>小瑞</div>
+        </div>
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2027年1月2日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2027/01/01/ND-20270101-141-draft/" title="冷缓存 30 秒挂死、备源 0.03 秒：一次数据源 failover 量化实测揪出交易链路里的 10 秒敞口">
+                        <span class="hidden-mobile">冷缓存 30 秒挂死、备源 0.03 秒：一次数据源 failover 量化实测揪出交易链路里的 10 秒敞口</span>
+                        <span class="visible-mobile">下一篇</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+  
+
+
+
+  
+
+
+  
+  
+
+
+
+
+
+  <script>
+  Fluid.utils.createScript('https://lib.baomitu.com/mermaid/8.14.0/mermaid.min.js', function() {
+    mermaid.initialize({"theme":"default"});
+
+    Fluid.utils.listenDOMLoaded(function() {
+      Fluid.events.registerRefreshCallback(function() {
+        if ('mermaid' in window) {
+          mermaid.init();
+        }
+      });
+    });
+  });
+</script>
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+       <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> 
+    </div>
+  
+  
+    <div class="statistics">
+  
+  
+
+  
+    
+      <span id="busuanzi_container_site_pv" style="display: none">
+        总访问量 
+        <span id="busuanzi_value_site_pv"></span>
+         次
+      </span>
+    
+    
+      <span id="busuanzi_container_site_uv" style="display: none">
+        总访客数 
+        <span id="busuanzi_value_site_uv"></span>
+         人
+      </span>
+    
+    
+
+  
+
+</div>
+
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
+  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
+
+  <script>
+    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
+    NProgress.start()
+    window.addEventListener('load', function() {
+      NProgress.done();
+    })
+  </script>
+
+
+<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
+<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    function isExpandAllEnabled() {
+      return CONFIG.toc && CONFIG.toc.expand_all === true;
+    }
+    function expandAllToc() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
+    }
+    function updateTocToggle($li, $childList) {
+      var $toggle = $li.children('.toc-toggle');
+      if ($toggle.length === 0) { return; }
+      var collapsed = $childList.hasClass('tocbot-is-collapsed');
+      $toggle
+        .toggleClass('toc-toggle-collapsed', collapsed)
+        .toggleClass('toc-toggle-expanded', !collapsed);
+    }
+    function bindTocToggle() {
+      if (!isExpandAllEnabled()) { return; }
+      jQuery('#toc-body .toc-list-item').each(function() {
+        var $li = jQuery(this);
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) {
+          if ($li.children('.toc-toggle').length === 0) {
+            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
+          }
+          return;
+        }
+
+        if ($li.children('.toc-toggle').length === 0) {
+          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
+        }
+        updateTocToggle($li, $childList);
+      });
+      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $li = jQuery(this).parent('.toc-list-item');
+        var $childList = $li.children('ol');
+        if ($childList.length === 0) { return; }
+        $childList.toggleClass('tocbot-is-collapsed');
+        updateTocToggle($li, $childList);
+      });
+      if (!window.__tocToggleObserver) {
+        window.__tocToggleObserver = new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
+            var $list = jQuery(mutation.target);
+            var $li = $list.parent('.toc-list-item');
+            if ($li.length === 0) { return; }
+            updateTocToggle($li, $list);
+          });
+        });
+        jQuery('#toc-body ol').each(function() {
+          window.__tocToggleObserver.observe(this, { attributes: true });
+        });
+      }
+    }
+    var tocConfig = Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc);
+    if (isExpandAllEnabled()) {
+      tocConfig.collapseDepth = 6;
+    }
+    window.tocbot.init(tocConfig);
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+    expandAllToc();
+    bindTocToggle();
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+        expandAllToc();
+        bindTocToggle();
+      }
+    });
+  });
+</script>
+
+
+  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex    : {
+              inlineMath: { '[+]': [['$', '$']] }
+            },
+            loader : {
+              load: ['ui/lazy']
+            },
+            options: {
+              renderActions: {
+                insertedScript: [200, () => {
+                  document.querySelectorAll('mjx-container').forEach(node => {
+                    let target = node.parentNode;
+                    if (target.nodeName.toLowerCase() === 'li') {
+                      target.parentNode.classList.add('has-jax');
+                    }
+                  });
+                }, '', false]
+              }
+            }
+          };
+        } else {
+          MathJax.startup.document.state(0);
+          MathJax.texReset();
+          MathJax.typeset();
+          MathJax.typesetPromise();
+        }
+
+        Fluid.events.registerRefreshCallback(function() {
+          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
+            MathJax.startup.document.state(0);
+            MathJax.texReset();
+            MathJax.typeset();
+            MathJax.typesetPromise();
+          }
+        });
+      </script>
+    
+
+  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+
+  <script  src="/js/local-search.js" ></script>
+
+  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

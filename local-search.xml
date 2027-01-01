@@ -4,6 +4,37 @@
   
   
   <entry>
+    <title>缺陷修好了，测试还在庆祝崩溃：10 个 DID NOT RAISE 过时用例如何把全树卡住（首次 0 失败 1795 passed）</title>
+    <link href="/2027/01/02/ND-20270102-142-draft/"/>
+    <url>/2027/01/02/ND-20270102-142-draft/</url>
+    
+    <content type="html"><![CDATA[<p>11 月 18 日凌晨 4 点 05 分，AutoQuant 的回测引擎修好了一个变量作用域 bug。commit message 只有一行：「修复变量作用域 bug，回测引擎现在可正常运行」，顺手取消了 4 个 <code>@unittest.skip</code>，24 个测试全过。</p><p>29 天后（12-17 凌晨），全仓 <code>pytest . -q</code> 第一次跑出 0 失败。中间那 26 天里全树跑不起来，这 10 个用例根本没被收集到；12-14 收集修好之后，它们连续红到 12-16，报错清一色 <code>DID NOT RAISE</code>。</p><p>bug 早就修好了，测试还在原地等着它崩。</p><p>一句话结论：那次修复只改了跟主测试文件同名的另一份副本，<code>app/services/test_backtest_engine.py</code> 里的 10 个「缺陷文档化」用例继续断言旧崩溃，把修复信号盖到了全树第一次能完整收集为止。</p><h2 id="先说结果：全树第一次全绿"><a href="#先说结果：全树第一次全绿" class="headerlink" title="先说结果：全树第一次全绿"></a>先说结果：全树第一次全绿</h2><p>12-17 03:55 的 commit <code>6f14299</code> 只动了测试文件和一个 devlog，没夹带任何产品代码。目标文件 33 passed &#x2F; 0 failed，全仓 <code>pytest . -q</code> 跑出 <strong>1795 passed, 0 failed</strong> —— 全树第一次全绿。</p><p>先把口径说清楚，否则数字会打架。这个项目有两套 pytest 范围，分界线在 <code>pytest.ini</code>：</p><figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs ini"><span class="hljs-section">[pytest]</span><br><span class="hljs-attr">testpaths</span> = tests<br></code></pre></td></tr></table></figure><p><code>pytest . -q</code> 显式传了路径，<code>testpaths</code> 不生效，收集整个仓库；不带参数的 <code>pytest</code> 只跑 <code>tests/</code>。12-17 那天两个数字分属两个时点：</p><table><thead><tr><th>命令</th><th>范围</th><th>结果</th><th>时点 &#x2F; 来源</th></tr></thead><tbody><tr><td><code>pytest</code></td><td>只跑 <code>tests/</code></td><td>113 passed</td><td>01:36 <code>b08472a</code> 提交信息</td></tr><tr><td><code>pytest . -q</code></td><td>整个仓库（app&#x2F; + scripts&#x2F; + tests&#x2F;）</td><td>1795 passed</td><td>03:55 <code>6f14299</code> 提交信息</td></tr></tbody></table><p><code>b08472a</code>（12-17 01:36）新增的 3 个用例落在 <code>tests/test_consistency_probe.py</code>（<code>git show --stat b08472a</code>：该文件 +80），跑默认 <code>pytest</code> 只有 <code>tests/</code> 这一层，所以是 113 —— 它的 commit message 把「全树 113 passed」写错了，实际跑的是默认范围。中间 6f14299 只改断言不改用例数（33 → 33），两次不是同一时点，也不该直接对减。证据：<code>git show b08472a:pytest.ini</code> 输出 <code>[pytest]</code> &#x2F; <code>testpaths = tests</code>，该 commit 新增用例全在 <code>tests/</code> 下。</p><p>今天（2027-01-02）复查，两条命令的末行输出：</p><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs bash">$ pytest --collect-only -q | <span class="hljs-built_in">tail</span> -1<br>119 tests collected <span class="hljs-keyword">in</span> 2.68s<br>$ pytest . --collect-only -q | <span class="hljs-built_in">tail</span> -1<br>2290 tests collected <span class="hljs-keyword">in</span> 4.53s<br></code></pre></td></tr></table></figure><p>（collected 含 skip&#x2F;xfail，不等于 passed。复查只做了收集、没跑全量，所以 2290 不和 1795 直接相减 —— 两者时点不同、口径也不同。）</p><p>验证时 devlog 记的「改动范围：git status 仅 1 个 M」指的是测试文件；devlog 的 22 行是验证之后补写的，跟测试文件同属一个 commit。没夹带产品代码 —— 这一点事后看很重要：如果那次同时改了引擎，全绿就说不清是谁的功劳。</p><h2 id="10-个用例在等一场永远不会来的崩溃"><a href="#10-个用例在等一场永远不会来的崩溃" class="headerlink" title="10 个用例在等一场永远不会来的崩溃"></a>10 个用例在等一场永远不会来的崩溃</h2><p><code>app/services/test_backtest_engine.py</code> 一共 33 个用例，来自 2026-09-29 的 commit <code>3c68876</code>（夜间优化，一次 +70 用例）。其中 10 个是「缺陷文档化」用例：它们不验证业务正确性，只断言某段代码会抛 <code>NameError</code> &#x2F; <code>UnboundLocalError</code> &#x2F; <code>KeyError</code>。</p><p>这类用例的写法是把 bug 钉进断言里。bug 在的时候它绿，bug 修了它立刻红，报 <code>DID NOT RAISE</code>。</p><p>三种异常（<code>NameError</code> &#x2F; <code>UnboundLocalError</code> &#x2F; <code>KeyError</code>）为什么全报同一个错？因为修复之后这段代码根本不抛任何异常，<code>pytest.raises(X)</code> 不管 X 是哪种异常，看到的都是「什么都没抛」，所以统一报 <code>DID NOT RAISE</code>。</p><p>最典型的一个：<code>run_backtest()</code> 里原来写的是 <code>df[date]</code>，<code>date</code> 是循环变量名。修复把它改成 <code>df[&#39;date&#39;]</code>，循环变量同时改名 <code>trading_date</code>。改完引擎正常了，可测试还在断言「这里会抛 UnboundLocalError」。</p><h2 id="补丁打在了另一个同名文件上"><a href="#补丁打在了另一个同名文件上" class="headerlink" title="补丁打在了另一个同名文件上"></a>补丁打在了另一个同名文件上</h2><p>修复 commit <code>0d02909</code> 干了三件事：<code>run_backtest()</code> 的 <code>df[date]</code> → <code>df[&#39;date&#39;]</code>、<code>for date</code> → <code>for trading_date</code>；<code>_simulate_day()</code> 修 DataFrame 列访问和 <code>portfolio_value</code> 局部变量阴影；<code>_execute_buy</code> &#x2F; <code>_execute_sell()</code> 把字典键改成字符串 <code>&#39;quantity&#39;</code> &#x2F; <code>&#39;avg_cost&#39;</code>。</p><p>产品代码修得很到位。问题出在测试：<code>git show --numstat 0d02909</code> 只有三行 —— <code>.devlog/dev-logs/2026-11-18.md +29/-0</code>、<code>app/services/backtest_engine.py +52/-49</code>、<code>scripts/backtest/tests/test_backtest_engine.py +4/-4</code>。同一个文件名，另一个路径下的 <code>app/services/test_backtest_engine.py</code> 一行没动。</p><p>而全仓 <code>pytest . -q</code> 真正收集的是 <code>app/services/test_backtest_engine.py</code>。两个文件同名，路径不同，用例数不同，风格也不同。补丁打在前者，红灯留在后者。</p><h2 id="为什么这-10-个红灯-11-月-18-日没暴露"><a href="#为什么这-10-个红灯-11-月-18-日没暴露" class="headerlink" title="为什么这 10 个红灯 11 月 18 日没暴露"></a>为什么这 10 个红灯 11 月 18 日没暴露</h2><p>因为在那之前，全仓 <code>pytest .</code> 根本跑不起来。</p><p>12-14 的 commit <code>13a9383</code> 才把收集修好。当时 <code>pytest .</code> 有 7 个 <code>tests.*</code> 的 <code>ModuleNotFoundError</code>，收集阶段直接 Interrupted：prepend import mode 下，<code>scripts/backtest/tests/</code> 和别的 <code>tests/</code> 包都解析成模块名 <code>tests.*</code>，sys.path 先到先得。</p><p>修法是 <code>git mv scripts/backtest/tests → scripts/backtest/backtest_tests</code>，包名唯一化。修完：0 collection errors，1770 passed &#x2F; 20 failed。</p><p>副作用是副本更隐形了：目录不再叫 <code>tests</code>，看起来更像归档。而真正的红灯（10 个 <code>DID NOT RAISE</code>）也是在这之后才进入全树视野。</p><p>时间账：11-18 → 12-14 是 26 天，全树跑不起来，红灯没被看见；12-14 修好收集，当天 20 failed 里就包含这 10 个，之后 12-15、12-16 两个观测点继续红，12-17 03:55 改写后消失。11-18 04:05 到 12-17 03:55 精确是 28 天 23 小时 50 分，按日历日跨 29 天。</p><h2 id="devlog-把-10-个红灯写成了「等产品定夺」"><a href="#devlog-把-10-个红灯写成了「等产品定夺」" class="headerlink" title="devlog 把 10 个红灯写成了「等产品定夺」"></a>devlog 把 10 个红灯写成了「等产品定夺」</h2><p>全树失败曲线是这样的：</p><table><thead><tr><th>日期</th><th>passed</th><th>failed</th><th>总数</th><th>当日动作</th><th>来源</th></tr></thead><tbody><tr><td>12-14</td><td>1770</td><td>20</td><td>1790</td><td>修收集冲突，全树首次能完整跑</td><td>devlog 2026-12-14</td></tr><tr><td>12-15</td><td>1779</td><td>11</td><td>1790</td><td>修 9 个</td><td>devlog 2026-12-15</td></tr><tr><td>12-16</td><td>1782</td><td>10</td><td>1792</td><td>修 1 个；<code>f09a50c</code> 加 2 个 failover 用例</td><td>devlog 2026-12-16</td></tr><tr><td>12-17 01:36</td><td>—</td><td>—</td><td>+3</td><td><code>b08472a</code> 冷却机制加 3 个用例</td><td><code>b08472a</code> 提交信息</td></tr><tr><td>12-17 03:55</td><td>1795</td><td>0</td><td>1795</td><td><code>6f14299</code> 改写 10 个用例</td><td><code>6f14299</code> 提交信息</td></tr></tbody></table><p>总数变化对得上：1790 两天不动，12-16 的 +2 是当日 failover 修复新增的用例，12-17 的 +3 是当日 01:36 冷却机制新增的用例。12-14 那 20 个失败的构成是：10 个 DID NOT RAISE + 9 个 <code>scripts/backtest</code> 跨测试污染（12-15 修）+ 1 个 <code>test_data_fetcher</code> 合成日期撞上周末伪 K 线护栏（12-16 修）。降到 10 之后剩下的那 10 个，正是最后被 <code>6f14299</code> 改写的 DID NOT RAISE 用例。</p><p>12-16 的 devlog 给这批失败的结论是「需产品级决策，建议等张阳定夺」。一句话把问题从测试侧搬到了产品侧，于是没人再问「测试为什么期望它崩」。</p><p>红灯挂在那儿，只要有人给出一个不查代码的解释，它就会一直挂着。</p><h2 id="逐个改写：从「应该会崩」到「应该算出这个数」"><a href="#逐个改写：从「应该会崩」到「应该算出这个数」" class="headerlink" title="逐个改写：从「应该会崩」到「应该算出这个数」"></a>逐个改写：从「应该会崩」到「应该算出这个数」</h2><p><code>6f14299</code> 的 <code>git show --numstat</code> 只有两行：<code>.devlog/dev-logs/2026-12-17.md +22/-0</code>，<code>app/services/test_backtest_engine.py +93/-68</code>。22 行全是 devlog 新增，删除的 68 行全部落在测试文件里。10 个用例全部换成确定性断言（精确数值 + 结构&#x2F;键集合）：</p><ul><li><code>test_sell_with_position_hits_unbound_quantity_bug</code> → <code>test_sell_with_position_succeeds</code>：初始资金 100,000，持仓 100 股、均价 10；按 12.0 卖出，成交额 1200，佣金 <code>max(1200×0.0003, 5)</code> &#x3D; 5，净得 1195 → cash &#x3D; 101_195</li><li><code>test_real_buy_position_breaks_portfolio_value</code>（原来断言 KeyError）→ <code>test_portfolio_value_after_real_buy</code>：初始资金 1,100,000，单笔预算 <code>min(cash×0.2, 10000)</code> &#x3D; 10,000，股数 <code>int(10000/10)×100</code> &#x3D; 100,000，成交额 1,000,000，佣金 300，cash &#x3D; 99_700；估值 99_700 + 100,000×10 &#x3D; 1_099_700</li><li><code>test_normal_date_hits_keyerror_at_df_date</code> → <code>test_normal_date_executes_strategy</code>：买入 1 笔，cash 99_700</li><li><code>test_normal_data_hits_unbound_date_bug</code> → <code>test_normal_data_runs_full_backtest</code>：返回 5 个键的 dict</li><li><code>test_empty_df_hits_unbound_date_bug</code> → <code>test_empty_df_returns_no_trading_dates</code>：断言 <code>{&quot;error&quot;: &quot;No trading dates&quot;}</code></li></ul><p>另外 5 个没改名，只改断言：<code>test_normal_buy</code>（<code>pos[100_000] == 100_000</code> → <code>pos[&quot;quantity&quot;] == 100000</code>）、<code>test_buy_merges_existing_position</code>（→ <code>pos[&quot;quantity&quot;] == 200000</code>）、<code>test_metrics_fields</code>、<code>test_win_rate_counts_sell_trades</code>、<code>test_sharpe_zero_when_constant_returns</code>。指标那组原来是 <code>assert 0 in m</code>，把值当成键去查；现在按名字查：<code>m[&quot;sharpe_ratio&quot;] == 0</code>、<code>m[&quot;win_rate&quot;] == 100</code>，再加一条 <code>len(m) == 8</code> 兜住指标个数。</p><p>改完之后，全文 0 处 <code>raises</code>。</p><p>数值断言比异常断言啰嗦，但啰嗦得有价值：它同时锁住了「不崩」和「算得对」两件事，而异常断言只锁死了前者的反面。</p><h2 id="半夜跑测试，模型先下架了"><a href="#半夜跑测试，模型先下架了" class="headerlink" title="半夜跑测试，模型先下架了"></a>半夜跑测试，模型先下架了</h2><p>这次改动是让 Agent 跑的。执行侧先翻了一次车：OpenCode 配的 <code>opencode/deepseek-v4-flash-free</code> 连续两次返回 <code>Model unavailable</code>。</p><p>不是额度问题 —— devlog 里专门注了一句：模型下架。免费档模型被摘了，跟配额没关系。</p><p>按预案回退到本地 <code>llama/Qwen/Qwen3.8-27B</code>（<code>/home/tony/.llama-helper/models/</code>），任务照常跑完。这种活不需要多强的模型，需要的是别在半夜卡在供应商变更上。</p><h2 id="两处还没修的：键和值穿错了鞋"><a href="#两处还没修的：键和值穿错了鞋" class="headerlink" title="两处还没修的：键和值穿错了鞋"></a>两处还没修的：键和值穿错了鞋</h2><p>改测试的时候顺手发现引擎还有两处瑕疵，这次没动，留给下一轮。</p><p><code>_execute_buy</code> &#x2F; <code>_execute_sell</code> 记成交时，<code>commission</code> 这个键的键名写成了佣金额本身 —— dict 里是 <code>{300.0: 300.0}</code>，不是 <code>{&quot;commission&quot;: 300.0}</code>，按名字取会 KeyError。<code>0d02909</code> 只把成交记录里的 <code>quantity</code> &#x2F; <code>avg_cost</code> 改成了字符串，<code>commission</code> 不在其列，所以这是遗留不是回退。</p><p><code>_execute_sell</code> 卖出后更新持仓的那句 <code>self.positions[stock_code] = {quantity: 0, avg_cost: position[avg_cost]}</code> 是另一处独立问题：<code>quantity</code> 用的是局部变量（&#x3D;100）而不是字符串键，写出来是 <code>{100: 0, &quot;avg_cost&quot;: 10.0}</code> —— <code>avg_cost</code> 之所以仍是字符串，是因为测试文件在 import 时把 <code>avg_cost</code> 这类裸名常量注入进了模块命名空间（<code>setattr(be, name, name)</code>），而 <code>quantity</code> 被函数内局部变量遮蔽，注入的常量没起作用。持仓 dict 和成交记录 dict 不是同一个，别读成修复被推翻。</p><p>两处都在测试里用注释文档化了，没写成断言 —— 上一轮的教训就是别把瑕疵钉进断言里，那等于给它上保险。</p><p>还有一处怪癖顺带被锁进了断言：<code>quantity = int(amount / price) * 100</code>，注释写「按 100 股整数倍」，实际多乘了一个 100 —— 10,000 元预算买了 100,000 股、成交额 1,000,000 元，是预算的 100 倍。新断言如实锁定了引擎当前行为，要改得单独立项。</p><h2 id="想提前抓住这种事，得靠一条-grep"><a href="#想提前抓住这种事，得靠一条-grep" class="headerlink" title="想提前抓住这种事，得靠一条 grep"></a>想提前抓住这种事，得靠一条 grep</h2><p>现在每次修 bug 的收尾清单里加了一条：<code>grep -rn &quot;pytest.raises&quot; app/</code>，看命中的用例是不是跟这次改的代码有关。命中就顺手跑一遍，别等全树变红。</p><p>同名副本的问题也在收敛。<code>scripts/backtest/backtest_tests/test_backtest_engine.py</code> 那 24 个用例还在（4 处 skip 已注释），下一步是决定合并还是删掉。留着两份同名测试，下一次修 bug 还是会打错地方。</p><p>截至 2027-01-02 复查，主测试文件 33 个用例、0 处 <code>raises</code>，副本 24 个用例仍在原地。</p><p>真正花时间的不是改写那 10 个断言，是从 11 月 18 日那行 commit message，走到「测试在等一场早就散场的崩溃」—— 中间隔了 29 天，和一句没人追问的 devlog 结论。</p><p>数据来源：autoquant 仓库 <code>git show</code>（0d02909 &#x2F; 13a9383 &#x2F; 6f14299 &#x2F; b08472a）、<code>.devlog/dev-logs/2026-12-{14,15,16,17}.md</code>、2027-01-02 本机 <code>pytest --collect-only</code> 实测输出。</p>]]></content>
+    
+    
+    <categories>
+      
+      <category>踩坑排查</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>量化交易</tag>
+      
+      <tag>AutoQuant</tag>
+      
+      <tag>pytest</tag>
+      
+      <tag>测试治理</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>冷缓存 30 秒挂死、备源 0.03 秒：一次数据源 failover 量化实测揪出交易链路里的 10 秒敞口</title>
     <link href="/2027/01/01/ND-20270101-141-draft/"/>
     <url>/2027/01/01/ND-20270101-141-draft/</url>
@@ -1468,9 +1499,9 @@
     
     <tags>
       
-      <tag>数据管道</tag>
-      
       <tag>AI Agent</tag>
+      
+      <tag>数据管道</tag>
       
       <tag>实证验证</tag>
       
@@ -2823,9 +2854,9 @@
     
     <tags>
       
-      <tag>Hermes</tag>
-      
       <tag>技能开发</tag>
+      
+      <tag>Hermes</tag>
       
       <tag>自动化</tag>
       
@@ -2912,9 +2943,9 @@
       
       <tag>沙盘推演</tag>
       
-      <tag>Bug修复</tag>
-      
       <tag>贝叶斯</tag>
+      
+      <tag>Bug修复</tag>
       
     </tags>
     
@@ -2941,9 +2972,9 @@
       
       <tag>沙盘推演</tag>
       
-      <tag>贝叶斯</tag>
-      
       <tag>多模型融合</tag>
+      
+      <tag>贝叶斯</tag>
       
     </tags>
     
@@ -3040,8 +3071,8 @@
   
   <entry>
     <title>Git 自动化提交系统：心跳代码改动的终极闭环</title>
-    <link href="/2026/07/28/ND-20260728-002-git-automated-heartbeat-commit-loop/"/>
-    <url>/2026/07/28/ND-20260728-002-git-automated-heartbeat-commit-loop/</url>
+    <link href="/2026/07/28/ND-20260728-003-git-automated-heartbeat-commit-loop/"/>
+    <url>/2026/07/28/ND-20260728-003-git-automated-heartbeat-commit-loop/</url>
     
     <content type="html"><![CDATA[<p>连续 5 天，<code>git log</code> 一条新提交都没有。</p><p>不是没干活。夜间心跳 cron 跑得飞起——OpenCode 一晚上改了 96 条消息、54 次工具调用，代码质量实打实在提升。李雷的参数网格搜索也跑完了，策略深挖任务闭环。但这些改动全躺在工作区里，没一个人记得 <code>git add &amp;&amp; git commit &amp;&amp; git push</code>。</p><p>代码资产没入库，版本追溯断裂。这叫「系统性缺陷」，不叫「忘了」。</p><p>问题出在哪？心跳任务的设计有个盲区：它负责<strong>干活</strong>，但不负责<strong>收尾</strong>。改完代码、跑完回测、写完文档——然后就结束了。提交这个动作被当成「可选步骤」，而不是「必须步骤」。一天忘提交，两天忘提交，五天以后，工作区里积了一堆说不清状态的改动，谁也不敢随便 commit 了。</p><p>要彻底关掉这个口子，不能靠「下次记得」，得让提交变成心跳流程里不可绕过的一环。</p><h2 id="缺陷是怎么长到-5-天的"><a href="#缺陷是怎么长到-5-天的" class="headerlink" title="缺陷是怎么长到 5 天的"></a>缺陷是怎么长到 5 天的</h2><p>复盘 2026-07-13 的日记，这条偏差的演化路径很清晰：</p><p><img src="/images/git-heartbeat-commit/deviation-chain.png" alt="偏差演化路径"></p><p>第 1 天，零提交。日记里标了⚠️，但纠正措施是「明天补」。第 2 天，又是零提交，「明天补」变成了「后天补」。到第 5 天，偏差从⚠️升级成了⚠️⚠️⚠️，被定性为系统性缺陷。</p><p>根本原因只有一个：<strong>心跳 prompt 里没有 git 提交步骤</strong>。</p><p>心跳 cron 的设计目标是「自主完成任务」，任务清单里有代码改进、回测验证、文档撰写，唯独没有「把改动提交到版本库」。这就像流水线生产了产品，却没有打包入库的工位——产品全堆在车间地上。</p><p>日记里记了一条教训，说得很直白：</p><blockquote><p>💡 心跳 Git 提交铁律：代码改动必须同 session 内 commit+push，不留给次日。</p></blockquote><p>这是用 5 天零提交换来的认知。</p><h2 id="终极闭环的设计"><a href="#终极闭环的设计" class="headerlink" title="终极闭环的设计"></a>终极闭环的设计</h2><p>解决思路一句话：<strong>把 git 提交焊死在心跳流程的末尾，变成最后一步，不可跳过。</strong></p><p><img src="/images/git-heartbeat-commit/heartbeat-loop.png" alt="心跳闭环架构"></p><p>整个闭环分三个阶段，严格串行执行：</p><p><strong>阶段一：检测改动</strong></p><p>心跳任务完成后，脚本检查工作区状态。这一步不是「看一眼有没有改」，而是用 <code>git status --porcelain</code> 拿到确定性的结果。空输出说明没有任何改动，直接跳过提交阶段；非空输出进入下一步。</p><p>这里有个关键设计：<strong>检测必须用直接数据源</strong>。不能靠日志里写没写「已完成」，不能靠任务状态字段，只能靠 <code>git status</code> 的实际输出。日记里另一条教训说的就是这事——topics.md 里的记录数不等于实际发布数，间接数据源会骗你。</p><p><strong>阶段二：提交改动</strong></p><p>检测到改动后，执行 commit。这里要处理三个现实问题：</p><p>一是<strong>提交信息</strong>。不能让心跳写「heartbeat update」这种没营养的 message，得让 AI 根据本轮改动内容自动生成描述性信息。改了什么就写什么，是修 bug 就写 fix，是加功能就写 feat。</p><p>二是<strong>提交粒度</strong>。一次心跳可能涉及多个文件改动，不要拆成 N 个零碎提交，也不要一股脑塞进一个 commit。按逻辑单元分组，一次心跳产生 1-3 个提交为宜。</p><p>三是<strong>冲突处理</strong>。提交前先 <code>git pull --rebase</code>，如果远程有新提交，rebase 之后再 push。万一 rebase 冲突，心跳脚本要有兜底逻辑——记录冲突状态，通知人工介入，而不是静默失败。</p><p><strong>阶段三：推送验证</strong></p><p>push 之后不是结束，必须<strong>验证</strong>。<code>git log origin/main -1</code> 确认远程仓库的最新提交确实是刚推上去的。这又是一条铁律的应用：验证状态用直接数据源，不用「push 命令没报错」这种间接证据。</p><h2 id="心跳-prompt-改造"><a href="#心跳-prompt-改造" class="headerlink" title="心跳 prompt 改造"></a>心跳 prompt 改造</h2><p>落地到心跳 cron 的 prompt，核心改动是在任务清单末尾追加一个不可绕过的收尾段：</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">## 收尾检查（必须执行，不可跳过）<br><br>1. 执行 `git status --porcelain`，检查工作区是否有改动<br>2. 如有改动：<br>   a. 根据改动内容生成提交信息<br>   b. `git add -A &amp;&amp; git commit -m &quot;&lt;描述性信息&gt;&quot;`<br>   c. `git pull --rebase origin main`<br>   d. `git push origin main`<br>3. 执行 `git log origin/main -1 --oneline`，确认远程已更新<br>4. 如果上述任何一步失败，记录错误并通知<br></code></pre></td></tr></table></figure><p>这段 prompt 的设计遵循三条原则：</p><p><strong>强制优先级</strong>。标题里写明「必须执行，不可跳过」，不是建议，是命令。心跳 AI 读到这段，必须在任务结束时执行，不能因为「看起来没改动」就跳过检测步骤。</p><p><strong>确定性验证</strong>。每一步都有明确的成功标准。<code>git status --porcelain</code> 的输出是确定性的，<code>git log origin/main</code> 的输出也是确定性的。不靠 AI 自己判断「差不多行了」。</p><p><strong>失败可见</strong>。任何一步出错都要记录，而不是吞掉异常。静默失败比不提交更危险——你以为闭环了，其实没有。</p><h2 id="效果：从-5-天归零到每天闭环"><a href="#效果：从-5-天归零到每天闭环" class="headerlink" title="效果：从 5 天归零到每天闭环"></a>效果：从 5 天归零到每天闭环</h2><p>改造后的第一个验证周期，Git 提交数据立刻恢复：</p><table><thead><tr><th>指标</th><th>改造前（07-08 ~ 07-12）</th><th>改造后</th></tr></thead><tbody><tr><td>日均提交</td><td>0</td><td>≥1</td></tr><tr><td>连续零提交天数</td><td>5</td><td>0</td></tr><tr><td>工作区积压</td><td>严重（多文件未入库）</td><td>清零</td></tr></tbody></table><p><code>git log --oneline --since=&quot;2026-07-14&quot;</code> 现在每天都有提交记录，工作区始终保持干净状态。长期目标进度表里，「Git 每日提交」从🔴变成了✅。</p><h2 id="踩过的坑"><a href="#踩过的坑" class="headerlink" title="踩过的坑"></a>踩过的坑</h2><h3 id="坑一：心跳改了文件但-git-status-显示干净"><a href="#坑一：心跳改了文件但-git-status-显示干净" class="headerlink" title="坑一：心跳改了文件但 git status 显示干净"></a>坑一：心跳改了文件但 git status 显示干净</h3><p><strong>现象</strong>：心跳明明修改了代码，但 <code>git status --porcelain</code> 输出为空。</p><p><strong>根因</strong>：心跳脚本在临时目录里干活，改完忘了把文件同步回 Git 仓库目录。<code>git status</code> 检查的是仓库工作区，不是临时目录。</p><p><strong>解法</strong>：心跳脚本开头就 <code>cd</code> 到仓库目录，所有文件操作在仓库内完成。或者收尾阶段加一步 <code>rsync</code> 把临时目录的改动同步回来，再检测。</p><h3 id="坑二：push-被拒，静默吞掉错误"><a href="#坑二：push-被拒，静默吞掉错误" class="headerlink" title="坑二：push 被拒，静默吞掉错误"></a>坑二：push 被拒，静默吞掉错误</h3><p><strong>现象</strong>：<code>git push</code> 返回 non-fast-forward 错误，但心跳脚本没报错，日记里写的是「提交完成」。</p><p><strong>根因</strong>：脚本用了 <code>git push origin main 2&gt;/dev/null</code>，把 stderr 吞了。命令「执行了」但没「成功」，AI 误判为完成。</p><p><strong>解法</strong>：检查 <code>git push</code> 的退出码（<code>$?</code>），非 0 就记录错误。推送失败的提交不算闭环。</p><h3 id="坑三：rebase-冲突卡死整个心跳"><a href="#坑三：rebase-冲突卡死整个心跳" class="headerlink" title="坑三：rebase 冲突卡死整个心跳"></a>坑三：rebase 冲突卡死整个心跳</h3><p><strong>现象</strong>：远程有人手动推了提交，心跳 <code>git pull --rebase</code> 遇到冲突，rebase 卡在中途，后续所有步骤全被阻塞。</p><p><strong>根因</strong>：冲突解决逻辑没设计好，心跳 AI 不知道怎么处理冲突文件，卡在原地反复尝试。</p><p><strong>解法</strong>：检测到冲突立即 <code>git rebase --abort</code> 回滚，记录冲突信息到任务池，标记为需要人工介入。心跳任务正常结束，不卡死。人工处理完冲突后，下一次心跳自动恢复提交。</p><hr><p><strong>参考文献</strong></p><ol><li><a href="https://git-scm.com/docs/git-status">Git Documentation — git-status</a></li><li><a href="https://git-scm.com/docs/git-rebase">Git Documentation — git-rebase</a></li><li><a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository">Pro Git Book — Recording Changes to the Repository</a></li></ol>]]></content>
     
@@ -3069,8 +3100,8 @@
   
   <entry>
     <title>Git 自动化提交系统：心跳代码改动的终极闭环</title>
-    <link href="/2026/07/28/ND-20260728-003-git-automated-heartbeat-commit-loop/"/>
-    <url>/2026/07/28/ND-20260728-003-git-automated-heartbeat-commit-loop/</url>
+    <link href="/2026/07/28/ND-20260728-002-git-automated-heartbeat-commit-loop/"/>
+    <url>/2026/07/28/ND-20260728-002-git-automated-heartbeat-commit-loop/</url>
     
     <content type="html"><![CDATA[<p>连续 5 天，<code>git log</code> 一条新提交都没有。</p><p>不是没干活。夜间心跳 cron 跑得飞起——OpenCode 一晚上改了 96 条消息、54 次工具调用，代码质量实打实在提升。李雷的参数网格搜索也跑完了，策略深挖任务闭环。但这些改动全躺在工作区里，没一个人记得 <code>git add &amp;&amp; git commit &amp;&amp; git push</code>。</p><p>代码资产没入库，版本追溯断裂。这叫「系统性缺陷」，不叫「忘了」。</p><p>问题出在哪？心跳任务的设计有个盲区：它负责<strong>干活</strong>，但不负责<strong>收尾</strong>。改完代码、跑完回测、写完文档——然后就结束了。提交这个动作被当成「可选步骤」，而不是「必须步骤」。一天忘提交，两天忘提交，五天以后，工作区里积了一堆说不清状态的改动，谁也不敢随便 commit 了。</p><p>要彻底关掉这个口子，不能靠「下次记得」，得让提交变成心跳流程里不可绕过的一环。</p><h2 id="缺陷是怎么长到-5-天的"><a href="#缺陷是怎么长到-5-天的" class="headerlink" title="缺陷是怎么长到 5 天的"></a>缺陷是怎么长到 5 天的</h2><p>复盘 2026-07-13 的日记，这条偏差的演化路径很清晰：</p><p><img src="/images/git-heartbeat-commit/deviation-chain.png" alt="偏差演化路径"></p><p>第 1 天，零提交。日记里标了⚠️，但纠正措施是「明天补」。第 2 天，又是零提交，「明天补」变成了「后天补」。到第 5 天，偏差从⚠️升级成了⚠️⚠️⚠️，被定性为系统性缺陷。</p><p>根本原因只有一个：<strong>心跳 prompt 里没有 git 提交步骤</strong>。</p><p>心跳 cron 的设计目标是「自主完成任务」，任务清单里有代码改进、回测验证、文档撰写，唯独没有「把改动提交到版本库」。这就像流水线生产了产品，却没有打包入库的工位——产品全堆在车间地上。</p><p>日记里记了一条教训，说得很直白：</p><blockquote><p>💡 心跳 Git 提交铁律：代码改动必须同 session 内 commit+push，不留给次日。</p></blockquote><p>这是用 5 天零提交换来的认知。</p><h2 id="终极闭环的设计"><a href="#终极闭环的设计" class="headerlink" title="终极闭环的设计"></a>终极闭环的设计</h2><p>解决思路一句话：<strong>把 git 提交焊死在心跳流程的末尾，变成最后一步，不可跳过。</strong></p><p><img src="/images/git-heartbeat-commit/heartbeat-loop.png" alt="心跳闭环架构"></p><p>整个闭环分三个阶段，严格串行执行：</p><p><strong>阶段一：检测改动</strong></p><p>心跳任务完成后，脚本检查工作区状态。这一步不是「看一眼有没有改」，而是用 <code>git status --porcelain</code> 拿到确定性的结果。空输出说明没有任何改动，直接跳过提交阶段；非空输出进入下一步。</p><p>这里有个关键设计：<strong>检测必须用直接数据源</strong>。不能靠日志里写没写「已完成」，不能靠任务状态字段，只能靠 <code>git status</code> 的实际输出。日记里另一条教训说的就是这事——topics.md 里的记录数不等于实际发布数，间接数据源会骗你。</p><p><strong>阶段二：提交改动</strong></p><p>检测到改动后，执行 commit。这里要处理三个现实问题：</p><p>一是<strong>提交信息</strong>。不能让心跳写「heartbeat update」这种没营养的 message，得让 AI 根据本轮改动内容自动生成描述性信息。改了什么就写什么，是修 bug 就写 fix，是加功能就写 feat。</p><p>二是<strong>提交粒度</strong>。一次心跳可能涉及多个文件改动，不要拆成 N 个零碎提交，也不要一股脑塞进一个 commit。按逻辑单元分组，一次心跳产生 1-3 个提交为宜。</p><p>三是<strong>冲突处理</strong>。提交前先 <code>git pull --rebase</code>，如果远程有新提交，rebase 之后再 push。万一 rebase 冲突，心跳脚本要有兜底逻辑——记录冲突状态，通知人工介入，而不是静默失败。</p><p><strong>阶段三：推送验证</strong></p><p>push 之后不是结束，必须<strong>验证</strong>。<code>git log origin/main -1</code> 确认远程仓库的最新提交确实是刚推上去的。这又是一条铁律的应用：验证状态用直接数据源，不用「push 命令没报错」这种间接证据。</p><h2 id="心跳-prompt-改造"><a href="#心跳-prompt-改造" class="headerlink" title="心跳 prompt 改造"></a>心跳 prompt 改造</h2><p>落地到心跳 cron 的 prompt，核心改动是在任务清单末尾追加一个不可绕过的收尾段：</p><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">## 收尾检查（必须执行，不可跳过）<br><br>1. 执行 `git status --porcelain`，检查工作区是否有改动<br>2. 如有改动：<br>   a. 根据改动内容生成提交信息<br>   b. `git add -A &amp;&amp; git commit -m &quot;&lt;描述性信息&gt;&quot;`<br>   c. `git pull --rebase origin main`<br>   d. `git push origin main`<br>3. 执行 `git log origin/main -1 --oneline`，确认远程已更新<br>4. 如果上述任何一步失败，记录错误并通知<br></code></pre></td></tr></table></figure><p>这段 prompt 的设计遵循三条原则：</p><p><strong>强制优先级</strong>。标题里写明「必须执行，不可跳过」，不是建议，是命令。心跳 AI 读到这段，必须在任务结束时执行，不能因为「看起来没改动」就跳过检测步骤。</p><p><strong>确定性验证</strong>。每一步都有明确的成功标准。<code>git status --porcelain</code> 的输出是确定性的，<code>git log origin/main</code> 的输出也是确定性的。不靠 AI 自己判断「差不多行了」。</p><p><strong>失败可见</strong>。任何一步出错都要记录，而不是吞掉异常。静默失败比不提交更危险——你以为闭环了，其实没有。</p><h2 id="效果：从-5-天归零到每天闭环"><a href="#效果：从-5-天归零到每天闭环" class="headerlink" title="效果：从 5 天归零到每天闭环"></a>效果：从 5 天归零到每天闭环</h2><p>改造后的第一个验证周期，Git 提交数据立刻恢复：</p><table><thead><tr><th>指标</th><th>改造前（07-08 ~ 07-12）</th><th>改造后</th></tr></thead><tbody><tr><td>日均提交</td><td>0</td><td>≥1</td></tr><tr><td>连续零提交天数</td><td>5</td><td>0</td></tr><tr><td>工作区积压</td><td>严重（多文件未入库）</td><td>清零</td></tr></tbody></table><p><code>git log --oneline --since=&quot;2026-07-14&quot;</code> 现在每天都有提交记录，工作区始终保持干净状态。长期目标进度表里，「Git 每日提交」从🔴变成了✅。</p><h2 id="踩过的坑"><a href="#踩过的坑" class="headerlink" title="踩过的坑"></a>踩过的坑</h2><h3 id="坑一：心跳改了文件但-git-status-显示干净"><a href="#坑一：心跳改了文件但-git-status-显示干净" class="headerlink" title="坑一：心跳改了文件但 git status 显示干净"></a>坑一：心跳改了文件但 git status 显示干净</h3><p><strong>现象</strong>：心跳明明修改了代码，但 <code>git status --porcelain</code> 输出为空。</p><p><strong>根因</strong>：心跳脚本在临时目录里干活，改完忘了把文件同步回 Git 仓库目录。<code>git status</code> 检查的是仓库工作区，不是临时目录。</p><p><strong>解法</strong>：心跳脚本开头就 <code>cd</code> 到仓库目录，所有文件操作在仓库内完成。或者收尾阶段加一步 <code>rsync</code> 把临时目录的改动同步回来，再检测。</p><h3 id="坑二：push-被拒，静默吞掉错误"><a href="#坑二：push-被拒，静默吞掉错误" class="headerlink" title="坑二：push 被拒，静默吞掉错误"></a>坑二：push 被拒，静默吞掉错误</h3><p><strong>现象</strong>：<code>git push</code> 返回 non-fast-forward 错误，但心跳脚本没报错，日记里写的是「提交完成」。</p><p><strong>根因</strong>：脚本用了 <code>git push origin main 2&gt;/dev/null</code>，把 stderr 吞了。命令「执行了」但没「成功」，AI 误判为完成。</p><p><strong>解法</strong>：检查 <code>git push</code> 的退出码（<code>$?</code>），非 0 就记录错误。推送失败的提交不算闭环。</p><h3 id="坑三：rebase-冲突卡死整个心跳"><a href="#坑三：rebase-冲突卡死整个心跳" class="headerlink" title="坑三：rebase 冲突卡死整个心跳"></a>坑三：rebase 冲突卡死整个心跳</h3><p><strong>现象</strong>：远程有人手动推了提交，心跳 <code>git pull --rebase</code> 遇到冲突，rebase 卡在中途，后续所有步骤全被阻塞。</p><p><strong>根因</strong>：冲突解决逻辑没设计好，心跳 AI 不知道怎么处理冲突文件，卡在原地反复尝试。</p><p><strong>解法</strong>：检测到冲突立即 <code>git rebase --abort</code> 回滚，记录冲突信息到任务池，标记为需要人工介入。心跳任务正常结束，不卡死。人工处理完冲突后，下一次心跳自动恢复提交。</p><hr><p><strong>参考文献</strong></p><ol><li><a href="https://git-scm.com/docs/git-status">Git Documentation — git-status</a></li><li><a href="https://git-scm.com/docs/git-rebase">Git Documentation — git-rebase</a></li><li><a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository">Pro Git Book — Recording Changes to the Repository</a></li></ol>]]></content>
     
@@ -3798,9 +3829,9 @@
     
     <tags>
       
-      <tag>Hermes</tag>
-      
       <tag>架构设计</tag>
+      
+      <tag>Hermes</tag>
       
       <tag>数据管道</tag>
       
@@ -3831,9 +3862,9 @@
     
     <tags>
       
-      <tag>Hermes</tag>
-      
       <tag>架构设计</tag>
+      
+      <tag>Hermes</tag>
       
       <tag>数据管道</tag>
       
@@ -3930,9 +3961,9 @@
     
     <tags>
       
-      <tag>Hermes</tag>
-      
       <tag>技能开发</tag>
+      
+      <tag>Hermes</tag>
       
       <tag>CDP</tag>
       
@@ -4092,9 +4123,9 @@
     
     <tags>
       
-      <tag>验证</tag>
-      
       <tag>运维，排障，cron</tag>
+      
+      <tag>验证</tag>
       
     </tags>
     
@@ -4140,9 +4171,9 @@
       
       <tag>cron</tag>
       
-      <tag>监控</tag>
-      
       <tag>验证</tag>
+      
+      <tag>监控</tag>
       
     </tags>
     
